@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOGI Merchandise Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --teal:#1BA7A8; --teal-dark:#158A8B; --teal-light:#E6F7F7; --teal-100:#CDEFEF;
+  --bg-page:#F4F6F8; --bg-card:#FFFFFF;
+  --text-dark:#26303B; --text-mid:#5B6675; --text-light:#8D97A3;
+  --border:#E5E9EE;
+  --success:#1F9254; --success-bg:#E6F7EE;
+  --warning:#B7791F; --warning-bg:#FFF6E4;
+  --danger:#D0342C; --danger-bg:#FCEAEA;
+  --info:#2D6CDF; --info-bg:#EAF1FE;
+  --purple:#6E56CF; --purple-bg:#F1EDFC;
+  --radius:14px; --radius-sm:9px;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.06);
+  --shadow-lg: 0 8px 30px rgba(16,24,40,.12);
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,'Inter',Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg-page); color:var(--text-dark); font-size:14px; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;}
+a{color:inherit;text-decoration:none;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:#D6DCE2;border-radius:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+/* ---------- Shell ---------- */
+.app-shell{display:flex; height:100vh; overflow:hidden;}
+.sidebar{
+  width:250px; min-width:250px; background:#fff; border-right:1px solid var(--border);
+  display:flex; flex-direction:column; transition:width .2s ease;
+}
+.sidebar-header{padding:20px 18px 14px; border-bottom:1px solid var(--border);}
+.brand{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0;}
+.brand-name{font-weight:700; font-size:15px; color:var(--text-dark); letter-spacing:.2px;}
+.brand-sub{font-size:11px; color:var(--text-light); margin-top:1px;}
+
+.portal-switch{position:relative;}
+.portal-switch-btn{
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:9px 12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--teal-light);
+  color:var(--teal-dark); font-weight:600; font-size:12.5px; cursor:pointer;
+}
+.portal-switch-menu{
+  position:absolute; top:calc(100% + 6px); left:0; right:0; background:#fff; border:1px solid var(--border);
+  border-radius:var(--radius-sm); box-shadow:var(--shadow-lg); z-index:60; overflow:hidden; display:none;
+}
+.portal-switch-menu.open{display:block;}
+.portal-switch-item{padding:11px 14px; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:8px; color:var(--text-mid);}
+.portal-switch-item:hover{background:var(--teal-light); color:var(--teal-dark);}
+.portal-switch-item.active{color:var(--teal-dark); font-weight:700; background:var(--teal-light);}
+
+.nav-scroll{flex:1; overflow-y:auto; padding:10px 12px;}
+.nav-section-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--text-light); font-weight:700; padding:14px 10px 6px;}
+.nav-item{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); color:var(--text-mid);
+  font-weight:500; font-size:13.5px; cursor:pointer; margin-bottom:2px; position:relative;
+}
+.nav-item:hover{background:#F5F8F8; color:var(--text-dark);}
+.nav-item.active{background:var(--teal); color:#fff; box-shadow:var(--shadow);}
+.nav-item .ic{width:18px;text-align:center;flex-shrink:0;font-size:15px;}
+.nav-badge{margin-left:auto; background:var(--danger); color:#fff; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:20px;}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.3);}
+
+.sidebar-footer{padding:14px; border-top:1px solid var(--border);}
+.user-chip{display:flex; align-items:center; gap:10px; padding:8px; border-radius:var(--radius-sm); cursor:pointer;}
+.user-chip:hover{background:#F5F8F8;}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;flex-shrink:0;}
+.user-chip-name{font-size:13px; font-weight:600; color:var(--text-dark);}
+.user-chip-role{font-size:11px; color:var(--text-light);}
+
+/* ---------- Main ---------- */
+.main-wrap{flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden;}
+.topbar{
+  height:62px; min-height:62px; border-bottom:1px solid var(--border); background:#fff;
+  display:flex; align-items:center; justify-content:space-between; padding:0 24px; gap:16px;
+}
+.search-box{
+  display:flex; align-items:center; gap:8px; background:var(--bg-page); border:1px solid var(--border);
+  border-radius:10px; padding:8px 14px; width:340px; color:var(--text-light);
+}
+.search-box input{border:none; background:transparent; outline:none; font-size:13.5px; color:var(--text-dark); width:100%;}
+.topbar-right{display:flex; align-items:center; gap:16px;}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border); background:#fff; display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-mid); position:relative; font-size:15px;}
+.icon-btn:hover{background:var(--bg-page);}
+.icon-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:1.5px solid #fff;}
+
+.breadcrumb{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-light); padding:16px 28px 0;}
+.breadcrumb b{color:var(--text-dark); font-weight:600;}
+.breadcrumb .sep{color:#C9D0D8;}
+
+.content{flex:1; overflow-y:auto; padding:16px 28px 40px;}
+.page-head{display:flex; align-items:flex-end; justify-content:space-between; margin:10px 0 20px; flex-wrap:wrap; gap:12px;}
+.page-title{font-size:22px; font-weight:700; color:var(--text-dark);}
+.page-sub{font-size:13px; color:var(--text-light); margin-top:3px;}
+.page-actions{display:flex; gap:10px;}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:all .12s ease; white-space:nowrap;}
+.btn-primary{background:var(--teal); color:#fff;}
+.btn-primary:hover{background:var(--teal-dark);}
+.btn-secondary{background:#fff; color:var(--teal-dark); border-color:var(--teal);}
+.btn-secondary:hover{background:var(--teal-light);}
+.btn-ghost{background:transparent; color:var(--text-mid); border-color:var(--border);}
+.btn-ghost:hover{background:var(--bg-page);}
+.btn-danger{background:#fff; color:var(--danger); border-color:#F3C7C4;}
+.btn-danger:hover{background:var(--danger-bg);}
+.btn-sm{padding:6px 11px; font-size:12px; border-radius:7px;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
+/* ---------- Cards / KPIs ---------- */
+.kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:22px;}
+.kpi-card{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:18px 18px 16px; cursor:pointer; transition:.15s;}
+.kpi-card:hover{box-shadow:var(--shadow-lg); transform:translateY(-2px); border-color:var(--teal);}
+.kpi-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+.kpi-icon{width:34px;height:34px;border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px;}
+.kpi-value{font-size:26px; font-weight:800; color:var(--text-dark); line-height:1;}
+.kpi-label{font-size:12.5px; color:var(--text-light); margin-top:6px; font-weight:500;}
+.kpi-trend{font-size:11.5px; font-weight:700; margin-top:8px;}
+.trend-up{color:var(--success);} .trend-down{color:var(--danger);}
+
+.widgets-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:16px; margin-bottom:20px;}
+.widgets-grid.thirds{grid-template-columns:1fr 1fr 1fr;}
+@media(max-width:1100px){.widgets-grid,.widgets-grid.thirds{grid-template-columns:1fr;}}
+.card{background:#fff; border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+.card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.card-title{font-size:14.5px; font-weight:700; color:var(--text-dark);}
+.card-link{font-size:12.5px; color:var(--teal-dark); font-weight:600; cursor:pointer;}
+.card-link:hover{text-decoration:underline;}
+
+/* ---------- Tables ---------- */
+.table-wrap{background:#fff; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+.table-toolbar{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:10px;}
+.filters-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.select-input, .text-input{
+  padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:12.5px; color:var(--text-mid); background:#fff; outline:none;
+}
+.select-input:focus,.text-input:focus{border-color:var(--teal);}
+table{width:100%; border-collapse:collapse;}
+thead th{background:#FAFBFC; text-align:left; padding:11px 16px; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--text-light); border-bottom:1px solid var(--border); font-weight:700; white-space:nowrap;}
+tbody td{padding:13px 16px; border-bottom:1px solid var(--border); font-size:13.3px; color:var(--text-dark); vertical-align:middle;}
+tbody tr{cursor:pointer; transition:background .1s;}
+tbody tr:hover{background:var(--teal-light);}
+tbody tr:last-child td{border-bottom:none;}
+.mono{font-family:'SF Mono',Consolas,monospace; font-size:12.5px; color:var(--text-mid);}
+.cell-sub{font-size:11.5px; color:var(--text-light); margin-top:2px;}
+.table-pagination{display:flex; align-items:center; justify-content:space-between; padding:12px 16px; font-size:12.5px; color:var(--text-light);}
+.page-btns{display:flex; gap:6px;}
+.page-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--border); background:#fff; display:flex;align-items:center;justify-content:center; cursor:pointer; font-size:12px; color:var(--text-mid);}
+.page-btn.active{background:var(--teal); color:#fff; border-color:var(--teal);}
+.page-btn:hover:not(.active){background:var(--bg-page);}
+
+/* ---------- Badges ---------- */
+.badge{display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap;}
+.badge.b-pending{background:var(--warning-bg); color:var(--warning);}
+.badge.b-success{background:var(--success-bg); color:var(--success);}
+.badge.b-danger{background:var(--danger-bg); color:var(--danger);}
+.badge.b-info{background:var(--info-bg); color:var(--info);}
+.badge.b-neutral{background:#F0F2F5; color:var(--text-mid);}
+.badge.b-purple{background:var(--purple-bg); color:var(--purple);}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* ---------- Empty / loading ---------- */
+.empty-state{padding:60px 20px; text-align:center; color:var(--text-light);}
+.empty-state .ic{font-size:34px; margin-bottom:10px;}
+.skeleton{background:linear-gradient(90deg,#EEF1F4 25%,#F7F9FA 37%,#EEF1F4 63%); background-size:400% 100%; animation:shimmer 1.2s infinite; border-radius:8px;}
+@keyframes shimmer{0%{background-position:100% 0;}100%{background-position:0 0;}}
+.loading-row td{padding:14px 16px;}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; display:inline-block;}
+.spinner.dark{border:2px solid #D9E0E6; border-top-color:var(--teal);}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed; inset:0; background:rgba(20,26,32,.5); display:none; align-items:center; justify-content:center; z-index:200; padding:20px; animation:fadeIn .15s ease;}
+.modal-overlay.open{display:flex;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal-box{background:#fff; border-radius:16px; width:520px; max-width:100%; max-height:88vh; overflow-y:auto; box-shadow:var(--shadow-lg); animation:modalIn .18s ease;}
+.modal-box.wide{width:760px;}
+@keyframes modalIn{from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:translateY(0) scale(1);}}
+.modal-head{display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid var(--border);}
+.modal-title{font-size:16px; font-weight:700;}
+.modal-close{cursor:pointer; color:var(--text-light); font-size:18px; width:30px;height:30px; display:flex;align-items:center;justify-content:center; border-radius:8px;}
+.modal-close:hover{background:var(--bg-page);}
+.modal-body{padding:20px 22px;}
+.modal-foot{display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--border);}
+
+/* ---------- Toast ---------- */
+.toast-stack{position:fixed; bottom:24px; right:24px; z-index:300; display:flex; flex-direction:column; gap:10px;}
+.toast{background:#26303B; color:#fff; padding:13px 18px; border-radius:10px; font-size:13px; font-weight:500; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-lg); animation:toastIn .2s ease; min-width:240px;}
+.toast.success{background:#1F9254;} .toast.error{background:#C0392B;} .toast.info{background:#2D6CDF;}
+@keyframes toastIn{from{opacity:0; transform:translateX(30px);}to{opacity:1;transform:translateX(0);}}
+
+/* ---------- Forms ---------- */
+.form-group{margin-bottom:16px;}
+.form-label{display:block; font-size:12.5px; font-weight:700; color:var(--text-mid); margin-bottom:6px;}
+.form-label .req{color:var(--danger);}
+.form-input, .form-select, .form-textarea{
+  width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px; font-size:13.5px; color:var(--text-dark); outline:none; background:#fff;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-light);}
+.form-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.form-hint{font-size:11.5px; color:var(--text-light); margin-top:5px;}
+.upload-box{border:1.5px dashed var(--border); border-radius:12px; padding:26px; text-align:center; color:var(--text-light); cursor:pointer; font-size:13px;}
+.upload-box:hover{border-color:var(--teal); background:var(--teal-light);}
+
+/* ---------- Timeline ---------- */
+.timeline{position:relative; padding-left:26px;}
+.timeline::before{content:'';position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--border);}
+.tl-item{position:relative; padding-bottom:22px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-dot{position:absolute; left:-26px; top:2px; width:18px;height:18px;border-radius:50%; background:var(--teal); border:3px solid var(--teal-light); }
+.tl-item.pending .tl-dot{background:#D9DEE4; border-color:#F0F2F5;}
+.tl-title{font-size:13.5px; font-weight:700; color:var(--text-dark);}
+.tl-desc{font-size:12.3px; color:var(--text-light); margin-top:2px;}
+.tl-time{font-size:11.3px; color:var(--text-light); margin-top:4px;}
+
+/* ---------- Steps wizard ---------- */
+.steps-bar{display:flex; align-items:center; margin-bottom:26px; overflow-x:auto; padding-bottom:4px;}
+.step{display:flex; align-items:center; flex-shrink:0;}
+.step-circle{width:30px;height:30px;border-radius:50%; background:#F0F2F5; color:var(--text-light); display:flex;align-items:center;justify-content:center; font-weight:700; font-size:12.5px; flex-shrink:0;}
+.step.active .step-circle{background:var(--teal); color:#fff;}
+.step.done .step-circle{background:var(--success); color:#fff;}
+.step-label{font-size:12px; font-weight:600; color:var(--text-light); margin:0 10px 0 8px; white-space:nowrap;}
+.step.active .step-label,.step.done .step-label{color:var(--text-dark);}
+.step-line{width:34px; height:2px; background:var(--border); flex-shrink:0;}
+.step-line.done{background:var(--success);}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:18px;}
+.tab{padding:10px 16px; font-size:13px; font-weight:600; color:var(--text-light); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;}
+.tab.active{color:var(--teal-dark); border-color:var(--teal);}
+.tab:hover{color:var(--text-dark);}
+
+/* ---------- Misc ---------- */
+.progress-bar{height:7px;background:#EEF1F4;border-radius:20px;overflow:hidden;}
+.progress-bar-fill{height:100%; background:var(--teal); border-radius:20px;}
+.two-col{display:grid; grid-template-columns:2fr 1fr; gap:16px;}
+@media(max-width:1000px){.two-col{grid-template-columns:1fr;}}
+.info-row{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid #F0F2F5; font-size:13px;}
+.info-row:last-child{border-bottom:none;}
+.info-row span:first-child{color:var(--text-light);}
+.info-row span:last-child{font-weight:600; color:var(--text-dark);}
+.checkbox-row{display:flex; align-items:flex-start; gap:10px; padding:10px 0; font-size:13px; color:var(--text-mid);}
+.qr-box{width:100%; aspect-ratio:1/1; max-width:260px; margin:0 auto; background:repeating-linear-gradient(45deg,#26303B,#26303B 10px,#fff 10px,#fff 20px); border-radius:14px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;}
+.qr-scan-line{position:absolute; left:0; right:0; height:3px; background:var(--teal); box-shadow:0 0 12px var(--teal); animation:scanMove 1.8s ease-in-out infinite;}
+@keyframes scanMove{0%{top:6%;}50%{top:92%;}100%{top:6%;}}
+.product-img{width:42px;height:42px;border-radius:9px;background:linear-gradient(135deg,var(--teal-light),var(--teal-100)); display:flex;align-items:center;justify-content:center; font-size:16px; flex-shrink:0;}
+</style>
+</head>
+<body>
+<div id="app" class="app-shell"></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-stack"></div>
+
+<script>
+/* =========================================================================
+   WOGI MERCHANDISE PORTAL — interactive front-end only prototype
+   ========================================================================= */
+
+/* ---------------------------- Utilities ---------------------------- */
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function pick(arr){return arr[rnd(0,arr.length-1)];}
+function fmtMoney(n){return 'S$'+n.toLocaleString('en-SG',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtDate(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function fmtDateTime(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function daysAgo(n){const d=new Date(); d.setDate(d.getDate()-n); return d;}
+function hoursAgo(n){const d=new Date(); d.setHours(d.getHours()-n); return d;}
+function daysFromNow(n){const d=new Date(); d.setDate(d.getDate()+n); return d;}
+function uid(prefix){return prefix+'-'+rnd(100000,999999);}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------------------------- Toasts ---------------------------- */
+function toast(msg, type){
+  type = type || 'info';
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast '+type;
+  const icon = type==='success'?'✓':type==='error'?'✕':'ℹ';
+  el.innerHTML = '<span>'+icon+'</span><span>'+escapeHtml(msg)+'</span>';
+  root.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s, transform .3s'; el.style.opacity='0'; el.style.transform='translateX(30px)'; setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+/* ---------------------------- Modal engine ---------------------------- */
+function openModal(html, opts){
+  opts = opts||{};
+  const root = document.getElementById('modal-root');
+  root.innerHTML = '<div class="modal-overlay open" id="modalOverlay"><div class="modal-box '+(opts.wide?'wide':'')+'">'+html+'</div></div>';
+  document.getElementById('modalOverlay').addEventListener('click', function(e){ if(e.target.id==='modalOverlay') closeModal(); });
+}
+function closeModal(){ const root=document.getElementById('modal-root'); root.innerHTML=''; }
+
+/* ---------------------------- Global State ---------------------------- */
+const STATE = {
+  portal: 'merchant', // 'merchant' | 'supplier'
+  role: 'admin', // 'admin' | 'outlet_manager' (Collection Portal only)
+  view: 'dashboard',
+  viewParams: {},
+  portalSwitchOpen: false,
+  roleSwitchOpen: false,
+  merchantOrderPage: 1,
+  supplierOrderPage: 1,
+  productPage: 1,
+  inventoryPage: 1,
+  catalogView: 'list',
+  orderFilters: { status:'all', outlet:'all', fulfil:'all', warehouse:'all', q:'' },
+  productFilters: { status:'all', category:'all', q:'' },
+  wizard: { step:1, data:{} },
+  redemption: { code:'', scanning:false },
+  billingPage:1,
+  txPage:1,
+  usersPage:1,
+  exceptionFilter: 'all'
+};
+
+/* ---------------------------- Reference Data ---------------------------- */
+const OUTLETS = ['WOGI Outlet – Orchard Central','WOGI Outlet – Tampines Mall','WOGI Outlet – Jurong Point','WOGI Outlet – VivoCity','WOGI Outlet – Bugis Junction','WOGI Outlet – Causeway Point'];
+const WAREHOUSES = ['Central Warehouse – Tuas','North Distribution Hub – Woodlands','East Fulfilment Centre – Changi','Regional DC – Jurong East'];
+const CATEGORIES = ['Apparel','Drinkware','Bags & Totes','Tech Accessories','Stationery','Home & Living','Wearables','Eco & Lifestyle'];
+const CUSTOMERS = ['Tan Wei Ming','Siti Nurhaliza','Rajesh Kumar','Amanda Lee','Muhammad Faiz','Chloe Ng','Benjamin Goh','Priya Sharma','Jasmine Koh','Daniel Wong','Nur Aisyah','Kevin Teo','Michelle Lim','Aravind Pillai','Grace Tan','Hafiz Rahman','Samantha Ong','Ryan Chua','Nadia Yusof','Timothy Sim','Vanessa Loh','Farhan Ismail','Elaine Foo','Justin Neo','Divya Menon','Wong Kah Wai','Alicia Yeo','Zulkifli Osman','Rachel Ho','Marcus Tay'];
+const PRODUCTS_LIST = [
+ ['Insulated Steel Tumbler 500ml','Drinkware'],['Classic Cotton Crewneck Tee','Apparel'],['Recycled Canvas Tote Bag','Bags & Totes'],
+ ['Wireless Fast-Charge Pad','Tech Accessories'],['Bamboo Fibre Notebook Set','Stationery'],['Ceramic Coffee Mug 350ml','Drinkware'],
+ ['Lightweight Packable Windbreaker','Apparel'],['Reusable Silicone Lunch Box','Home & Living'],['Bluetooth Sports Earbuds','Tech Accessories'],
+ ['Cork Yoga Mat','Eco & Lifestyle'],['Embroidered Cap – Navy','Apparel'],['Leather-Look Card Holder','Bags & Totes'],
+ ['Stainless Steel Water Bottle 750ml','Drinkware'],['Foldable Desk Organiser','Home & Living'],['USB-C Multi-Port Hub','Tech Accessories'],
+ ['Cotton Drawstring Backpack','Bags & Totes'],['Recycled PET Umbrella','Eco & Lifestyle'],['Gel Ink Pen Set (5pcs)','Stationery'],
+ ['Fleece Zip-Up Hoodie','Apparel'],['Bamboo Cutlery Travel Set','Home & Living'],['Wireless Mouse – Compact','Tech Accessories'],
+ ['Insulated Lunch Cooler Bag','Bags & Totes'],['Silicone Phone Grip Stand','Tech Accessories'],['A5 Hardcover Planner','Stationery'],
+ ['Cotton Beach Towel','Home & Living'],['Adjustable Fitness Tracker Band','Wearables'],['Canvas Sling Bag','Bags & Totes'],
+ ['Ceramic Plant Pot Set','Home & Living'],['Polarised Sunglasses','Eco & Lifestyle'],['Metal Keychain Bottle Opener','Eco & Lifestyle'],
+ ['Quick-Dry Sports Towel','Apparel'],['Foldable Reusable Shopping Bag','Eco & Lifestyle'],['LED Desk Lamp – USB','Home & Living'],
+ ['Smart Watch Band – Silicone','Wearables'],['Portable Power Bank 10000mAh','Tech Accessories'],['Recycled Paper Notebook A6','Stationery'],
+ ['Cotton Face Towel Set','Home & Living'],['Travel Toiletry Pouch','Bags & Totes'],['Compact Umbrella – Auto Open','Eco & Lifestyle'],
+ ['Cooling Neck Fan','Tech Accessories']
+];
+const COURIERS = ['NinjaVan','J&T Express','SingPost Speedpost','Qxpress','DHL eCommerce'];
+const MERCHANT_STATUSES = ['Pending','Accepted','Rejected','Processing','Packed','Shipped','Ready for Collection','Delivered'];
+const SUPPLIER_STATUSES_WOGI = ['Pending','Accepted','Rejected','Processing','Packed','Ready for Collection','Shipped','In Transit','Out for Delivery','Delivered'];
+const SUPPLIER_STATUSES_OWN = ['Pending','Accepted','Rejected','Processing','Packed','Out for Delivery','Delivered'];
+
+function statusMeta(status){
+  const map = {
+    'Pending':{cls:'b-pending',ic:'●'},'Accepted':{cls:'b-info',ic:'●'},'Rejected':{cls:'b-danger',ic:'●'},
+    'Processing':{cls:'b-purple',ic:'●'},'Packed':{cls:'b-purple',ic:'●'},'Shipped':{cls:'b-info',ic:'●'},
+    'In Transit':{cls:'b-info',ic:'●'},'Out for Delivery':{cls:'b-info',ic:'●'},'Ready for Collection':{cls:'b-pending',ic:'●'},
+    'Delivered':{cls:'b-success',ic:'●'},'Collected':{cls:'b-success',ic:'●'},'Draft':{cls:'b-neutral',ic:'●'},
+    'Submitted':{cls:'b-info',ic:'●'},'Under Review':{cls:'b-pending',ic:'●'},'Approved':{cls:'b-success',ic:'●'},
+    'Active':{cls:'b-success',ic:'●'},'Inactive':{cls:'b-neutral',ic:'●'},'Paid':{cls:'b-success',ic:'●'},'Overdue':{cls:'b-danger',ic:'●'},
+    'Low Stock':{cls:'b-danger',ic:'●'},'In Stock':{cls:'b-success',ic:'●'}
+  };
+  return map[status] || {cls:'b-neutral',ic:'●'};
+}
+function badge(status){ const m=statusMeta(status); return '<span class="badge '+m.cls+'"><span class="badge-dot"></span>'+escapeHtml(status)+'</span>'; }
+function exceptionBadge(type){
+  const cls = {
+    'Out of Stock':'b-danger','Delayed Fulfilment':'b-pending','Collection Failed (No-Show)':'b-warning',
+    'Collection Failed (Expired)':'b-warning','Lost in Transit':'b-danger','Vendor Rejected':'b-danger'
+  }[type] || 'b-neutral';
+  const fixedCls = cls==='b-warning' ? 'b-pending' : cls;
+  return '<span class="badge '+fixedCls+'"><span class="badge-dot"></span>'+escapeHtml(type)+'</span>';
+}
+
+/* ---------------------------- Data Generation ---------------------------- */
+function buildTimeline(statuses, currentIdx, baseDaysAgo){
+  const tl = [];
+  for(let i=0;i<statuses.length;i++){
+    if(i<=currentIdx){
+      tl.push({status:statuses[i], time:daysAgo(baseDaysAgo-i), done:true});
+    }
+  }
+  return tl;
+}
+
+function genMerchantOrders(n){
+  const orders=[];
+  for(let i=0;i<n;i++){
+    const flowB = Math.random()<0.45;
+    const flow = flowB ? MERCHANT_STATUSES.filter(s=>s!=='Rejected') : ['Pending','Accepted','Processing','Ready for Collection','Delivered'];
+    let idx = rnd(0,flow.length-1);
+    if(Math.random()<0.08) { idx = 2; flow.splice(2,flow.length,'Rejected'); } // some rejected
+    const status = flow[idx];
+    const prod = pick(PRODUCTS_LIST);
+    const baseDays = rnd(0,20);
+    const createdAt = status==='Pending' ? hoursAgo(rnd(1,92)) : daysAgo(baseDays);
+    orders.push({
+      id: uid('WOGI-M'),
+      customer: pick(CUSTOMERS),
+      product: prod[0], category:prod[1],
+      outlet: pick(OUTLETS),
+      qty: rnd(1,3),
+      amount: rnd(15,180)+.9,
+      collectionExpiry: daysFromNow(rnd(-2,10)),
+      status: status,
+      flow: flow.slice(0, idx+1),
+      createdAt: createdAt,
+      flowType: flowB?'B':'A'
+    });
+  }
+  return orders;
+}
+function genSupplierOrders(n){
+  const orders=[];
+  const methods=['Doorstep Delivery','Locker Delivery','Pickup Point'];
+  for(let i=0;i<n;i++){
+    const method = pick(methods);
+    const useWogi = Math.random()<0.55;
+    const statuses = useWogi ? SUPPLIER_STATUSES_WOGI : SUPPLIER_STATUSES_OWN;
+    let idx = rnd(0,statuses.length-1);
+    let rejected = Math.random()<0.07;
+    const prod = pick(PRODUCTS_LIST);
+    const baseDays = rnd(0,20);
+    const finalStatus = rejected? 'Rejected' : statuses[idx];
+    const createdAt = finalStatus==='Pending' ? hoursAgo(rnd(1,92)) : daysAgo(baseDays);
+    orders.push({
+      id: uid('WOGI-S'),
+      customer: pick(CUSTOMERS),
+      product: prod[0], category:prod[1],
+      fulfilment: method,
+      warehouse: pick(WAREHOUSES),
+      qty: rnd(1,4),
+      amount: rnd(15,220)+.9,
+      status: finalStatus,
+      flow: rejected? ['Pending','Accepted','Rejected'] : statuses.slice(0, idx+1),
+      logistics: useWogi?'wogi':'own',
+      courier: useWogi? 'WOGI Logistics Partner' : pick(COURIERS),
+      trackingNumber: (idx>=3 && !rejected) ? ('TRK'+rnd(10000000,99999999)) : null,
+      trackingUrl: (idx>=3 && !rejected) ? '#' : null,
+      estDelivery: daysFromNow(rnd(1,7)),
+      createdAt: createdAt
+    });
+  }
+  return orders;
+}
+function genProducts(n){
+  const products=[];
+  const statuses=['Approved','Approved','Approved','Under Review','Submitted','Draft','Rejected'];
+  for(let i=0;i<n;i++){
+    const p = PRODUCTS_LIST[i % PRODUCTS_LIST.length];
+    const price = rnd(9,89)+.9;
+    products.push({
+      sku:'SKU-'+(10000+i),
+      name:p[0], category:p[1],
+      price: price,
+      cost: +(price*(rnd(45,65)/100)).toFixed(2),
+      status: i<PRODUCTS_LIST.length? pick(statuses):'Draft',
+      outlets: rnd(2,6)
+    });
+  }
+  return products;
+}
+function genInventory(products, locations, n){
+  const inv=[];
+  for(let i=0;i<n;i++){
+    const p = pick(products);
+    const avail = rnd(0,220);
+    inv.push({
+      sku:p.sku, product:p.name, location: pick(locations),
+      available: avail, reserved: rnd(0,30),
+      status: avail===0?'Low Stock':(avail<20?'Low Stock':'In Stock'),
+      updated: daysAgo(rnd(0,14))
+    });
+  }
+  return inv;
+}
+function genUsers(n, roles){
+  const u=[];
+  for(let i=0;i<n;i++){
+    const name = pick(CUSTOMERS);
+    u.push({name, email:name.toLowerCase().replace(/[^a-z]/g,'.')+'@wogi-partner.com', role: pick(roles), status: Math.random()<0.85?'Active':'Inactive', lastLogin: daysAgo(rnd(0,15))});
+  }
+  return u;
+}
+function genInvoices(n){
+  const inv=[];
+  for(let i=0;i<n;i++){
+    inv.push({ number:'INV-'+(2000+i), period: 'Period '+fmtDate(daysAgo(30*(i+1)))+' – '+fmtDate(daysAgo(30*i)), amount: rnd(800,9800)+.5, status: i===0?'Overdue':(i<2?'Pending':'Paid') });
+  }
+  return inv;
+}
+const EXCEPTION_DETAILS = {
+  'Out of Stock':'Item could not be fulfilled — stock unavailable at time of processing.',
+  'Delayed Fulfilment':'Order took longer than the expected fulfilment window to progress.',
+  'Collection Failed (No-Show)':'Customer did not collect the item within the collection window.',
+  'Collection Failed (Expired)':'Collection window expired before the item was picked up.',
+  'Lost in Transit':'Shipment was confirmed lost by the logistics partner — refund auto-issued.',
+  'Vendor Rejected':'Order rejected by the vendor / outlet and could not be reassigned.'
+};
+function buildExceptionLog(orders){
+  const list=[];
+  orders.forEach(o=>{
+    if(o.status==='Rejected'){
+      list.push({orderId:o.id, type:'Vendor Rejected', date:o.createdAt});
+    } else if(Math.random()<0.14){
+      const type = pick(['Out of Stock','Delayed Fulfilment','Collection Failed (No-Show)','Collection Failed (Expired)','Lost in Transit']);
+      list.push({orderId:o.id, type:type, date:daysAgo(rnd(0,12))});
+    }
+  });
+  return list.sort((a,b)=>b.date-a.date);
+}
+
+const DATA = {
+  merchantOrders: genMerchantOrders(27),
+  supplierOrders: genSupplierOrders(28),
+  products: genProducts(40),
+  merchantInventory: genInventory(genProducts(40), OUTLETS, 15),
+  supplierInventory: genInventory(genProducts(40), WAREHOUSES, 15),
+  merchantUsers: genUsers(10, ['Admin','Outlet Manager','Outlet Staff']),
+  supplierUsers: genUsers(8, ['Admin','Finance']),
+  merchantInvoices: genInvoices(5),
+  supplierInvoices: genInvoices(5)
+};
+DATA.merchantExceptions = buildExceptionLog(DATA.merchantOrders);
+DATA.supplierExceptions = buildExceptionLog(DATA.supplierOrders);
+DATA.merchantSlaCompliance = rnd(84,96);
+DATA.supplierSlaCompliance = rnd(80,95);
+STATE.myOutlet = OUTLETS[0];
+function getOrderById(id){
+  return DATA.merchantOrders.find(o=>o.id===id) || DATA.supplierOrders.find(o=>o.id===id);
+}
+/* ---------------------------- SLA helpers ---------------------------- */
+const SLA_HOURS = 72;
+function hoursLeftSLA(order){
+  const elapsedMs = Date.now() - order.createdAt.getTime();
+  const elapsedHrs = elapsedMs/36e5;
+  return SLA_HOURS - elapsedHrs;
+}
+function slaChipHtml(order){
+  const left = hoursLeftSLA(order);
+  if(left <= 0){
+    return '<span class="badge b-danger"><span class="badge-dot"></span>SLA breached · '+Math.abs(Math.round(left))+'h over</span>';
+  }
+  if(left <= 24){
+    return '<span class="badge b-danger"><span class="badge-dot"></span>'+Math.round(left)+'h left — urgent</span>';
+  }
+  if(left <= 48){
+    return '<span class="badge b-pending"><span class="badge-dot"></span>'+Math.round(left)+'h left</span>';
+  }
+  return '<span class="badge b-success"><span class="badge-dot"></span>'+Math.round(left)+'h left</span>';
+}
+function scopedOrders(isM){
+  const all = isM? DATA.merchantOrders : DATA.supplierOrders;
+  if(isM && STATE.role==='outlet_manager'){ return all.filter(o=>o.outlet===STATE.myOutlet); }
+  return all;
+}
+function scopedInventory(isM){
+  const all = isM? DATA.merchantInventory : DATA.supplierInventory;
+  if(isM && STATE.role==='outlet_manager'){ return all.filter(i=>i.location===STATE.myOutlet); }
+  return all;
+}
+
+/* ---------------------------- Nav Config ---------------------------- */
+const NAV_FULL = {
+  merchant:[
+    {id:'dashboard', label:'Dashboard', ic:'&#128202;'},
+    {id:'orders', label:'Orders', ic:'&#128230;'},
+    {id:'status-mgmt', label:'Update Order Status', ic:'&#128260;'},
+    {id:'redemption', label:'Redemption', ic:'&#128273;'},
+    {id:'catalog', label:'Products', ic:'&#128717;'},
+    {id:'inventory', label:'Stock', ic:'&#128230;'},
+    {id:'tx-report', label:'Sales Report', ic:'&#128203;'},
+    {id:'billing', label:'Billing', ic:'&#128179;'},
+    {id:'performance', label:'Performance & Issues', ic:'&#128200;'},
+    {id:'users', label:'Team', ic:'&#128101;'},
+    {id:'settings', label:'Settings', ic:'&#9881;'}
+  ],
+  supplier:[
+    {id:'dashboard', label:'Dashboard', ic:'&#128202;'},
+    {id:'orders', label:'Orders', ic:'&#128230;'},
+    {id:'status-mgmt', label:'Update Order Status', ic:'&#128260;'},
+    {id:'shipment', label:'Shipments', ic:'&#128666;'},
+    {id:'catalog', label:'Products', ic:'&#128717;'},
+    {id:'inventory', label:'Stock', ic:'&#128230;'},
+    {id:'tx-report', label:'Sales Report', ic:'&#128203;'},
+    {id:'billing', label:'Billing', ic:'&#128179;'},
+    {id:'performance', label:'Performance & Issues', ic:'&#128200;'},
+    {id:'users', label:'Team', ic:'&#128101;'},
+    {id:'settings', label:'Settings', ic:'&#9881;'}
+  ]
+};
+// Outlet Manager sees only their store's data: orders, status updates, redemption, stock and settings.
+const NAV_OUTLET_MANAGER = [
+  {id:'dashboard', label:'Dashboard', ic:'&#128202;'},
+  {id:'orders', label:'Orders', ic:'&#128230;'},
+  {id:'status-mgmt', label:'Update Order Status', ic:'&#128260;'},
+  {id:'redemption', label:'Redemption', ic:'&#128273;'},
+  {id:'inventory', label:'Stock', ic:'&#128230;'},
+  {id:'settings', label:'Settings', ic:'&#9881;'}
+];
+function getNav(){
+  if(STATE.portal==='merchant' && STATE.role==='outlet_manager') return NAV_OUTLET_MANAGER;
+  return NAV_FULL[STATE.portal];
+}
+const PAGE_TITLES = {
+  dashboard:'Dashboard', orders:'Orders', catalog:'Products', inventory:'Stock',
+  'tx-report':'Sales Report', billing:'Billing', users:'Team',
+  redemption:'Redemption', shipment:'Shipments', settings:'Settings',
+  'status-mgmt':'Update Order Status', performance:'Performance & Issues',
+  'order-detail':'Order Details', 'catalog-wizard':'New Product Submission'
+};
+
+/* ---------------------------- Navigation ---------------------------- */
+function go(view, params){
+  // guard: if a view isn't in the current nav (e.g. outlet manager), fall back to dashboard
+  const allowed = getNav().map(n=>n.id).concat(['order-detail','catalog-wizard']);
+  if(!allowed.includes(view)) view = 'dashboard';
+  STATE.view = view; STATE.viewParams = params||{};
+  render();
+  document.querySelector('.content') && (document.querySelector('.content').scrollTop = 0);
+}
+function switchPortal(p){
+  STATE.portal = p; STATE.view='dashboard'; STATE.viewParams={}; STATE.portalSwitchOpen=false;
+  render();
+  toast('Switched to '+(p==='merchant'?'Collection':'Fulfilment')+' Portal','info');
+}
+function togglePortalSwitch(){ STATE.portalSwitchOpen = !STATE.portalSwitchOpen; STATE.roleSwitchOpen=false; render(); }
+function toggleRoleSwitch(){ STATE.roleSwitchOpen = !STATE.roleSwitchOpen; STATE.portalSwitchOpen=false; render(); }
+function switchRole(r, outlet){
+  STATE.role = r; STATE.roleSwitchOpen=false;
+  if(outlet) STATE.myOutlet = outlet;
+  STATE.view='dashboard'; STATE.viewParams={};
+  render();
+  toast(r==='admin' ? 'Viewing as Admin — all outlets' : 'Viewing as Outlet Manager — '+STATE.myOutlet, 'info');
+}
+
+/* ---------------------------- Shell Render ---------------------------- */
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = shellHtml();
+  attachChartsForCurrentView();
+}
+function shellHtml(){
+  const nav = getNav();
+  const portalName = STATE.portal==='merchant' ? 'Collection Portal' : 'Fulfilment Portal';
+  const pendingCount = scopedOrders(STATE.portal==='merchant').filter(o=>o.status==='Pending').length;
+  const isOutletMgr = STATE.portal==='merchant' && STATE.role==='outlet_manager';
+
+  return `
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-mark">W</div>
+        <div>
+          <div class="brand-name">WOGI Merchandise</div>
+          <div class="brand-sub">Fulfilment Ecosystem</div>
+        </div>
+      </div>
+      <div class="portal-switch" style="margin-bottom:8px;">
+        <div class="portal-switch-btn" onclick="togglePortalSwitch()">
+          <span>${portalName}</span><span>&#9662;</span>
+        </div>
+        <div class="portal-switch-menu ${STATE.portalSwitchOpen?'open':''}">
+          <div class="portal-switch-item ${STATE.portal==='merchant'?'active':''}" onclick="switchPortal('merchant')">&#127970; Collection Portal</div>
+          <div class="portal-switch-item ${STATE.portal==='supplier'?'active':''}" onclick="switchPortal('supplier')">&#128666; Fulfilment Portal</div>
+        </div>
+      </div>
+      ${STATE.portal==='merchant' ? `
+      <div class="portal-switch">
+        <div class="portal-switch-btn" style="background:var(--purple-bg); color:var(--purple);" onclick="toggleRoleSwitch()">
+          <span>${STATE.role==='admin' ? 'Admin View — All Outlets' : 'Outlet Manager — '+STATE.myOutlet}</span><span>&#9662;</span>
+        </div>
+        <div class="portal-switch-menu ${STATE.roleSwitchOpen?'open':''}">
+          <div class="portal-switch-item ${STATE.role==='admin'?'active':''}" onclick="switchRole('admin')">&#128100; Admin — all outlets &amp; reports</div>
+          ${OUTLETS.map(o=>`<div class="portal-switch-item ${STATE.role==='outlet_manager'&&STATE.myOutlet===o?'active':''}" onclick="switchRole('outlet_manager','${o}')">&#127970; Outlet Manager — ${o}</div>`).join('')}
+        </div>
+      </div>` : ''}
+    </div>
+    <div class="nav-scroll">
+      <div class="nav-section-label">Main Menu</div>
+      ${nav.map(item=>`
+        <div class="nav-item ${STATE.view===item.id?'active':''}" onclick="go('${item.id}')">
+          <span class="ic">${item.ic}</span><span>${item.label}</span>
+          ${item.id==='orders' && pendingCount>0 ? '<span class="nav-badge">'+pendingCount+'</span>' : ''}
+        </div>`).join('')}
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip" onclick="go('settings')">
+        <div class="avatar">${STATE.portal==='merchant'?(isOutletMgr?'OM':'CA'):'FA'}</div>
+        <div>
+          <div class="user-chip-name">${STATE.portal==='merchant'? (isOutletMgr?'Outlet Manager':'Collection Admin') : 'Fulfilment Admin'}</div>
+          <div class="user-chip-role">${STATE.portal==='merchant'? (isOutletMgr? STATE.myOutlet : 'Admin · All Outlets') : 'Admin · Central Warehouse'}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="main-wrap">
+    <div class="topbar">
+      <div class="search-box">
+        <span>&#128269;</span>
+        <input placeholder="Search orders, products, customers..." onkeydown="if(event.key==='Enter'){toast('Searching for \\''+this.value+'\\'…','info');}" />
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" onclick="toast('No new alerts right now','info')">&#128276;<span class="icon-dot"></span></div>
+        <div class="icon-btn" onclick="go('settings')">&#9881;</div>
+      </div>
+    </div>
+    <div class="breadcrumb">
+      <span>${portalName}</span><span class="sep">/</span>
+      <b>${PAGE_TITLES[STATE.view] || ''}</b>
+      ${STATE.view==='order-detail' && STATE.viewParams.id ? '<span class="sep">/</span><b>'+STATE.viewParams.id+'</b>' : ''}
+    </div>
+    <div class="content" id="mainContent">
+      ${renderView()}
+    </div>
+  </div>`;
+}
+
+function renderView(){
+  switch(STATE.view){
+    case 'dashboard': return STATE.portal==='merchant' ? renderMerchantDashboard() : renderSupplierDashboard();
+    case 'orders': return renderOrders();
+    case 'order-detail': return renderOrderDetail(STATE.viewParams.id);
+    case 'catalog': return renderCatalog();
+    case 'catalog-wizard': return renderCatalogWizard();
+    case 'inventory': return renderInventory();
+    case 'tx-report': return renderTxReport();
+    case 'billing': return renderBilling();
+    case 'users': return renderUsers();
+    case 'redemption': return renderRedemption();
+    case 'shipment': return renderShipment();
+    case 'status-mgmt': return renderStatusManagement();
+    case 'performance': return renderPerformance();
+    case 'settings': return renderSettings();
+    default: return '<div class="empty-state">Not found</div>';
+  }
+}
+
+/* ============================= DASHBOARD ============================= */
+function renderMerchantDashboard(){
+  const isOutletMgr = STATE.role==='outlet_manager';
+  const orders = scopedOrders(true);
+  const pendingOrders = orders.filter(o=>o.status==='Pending').sort((a,b)=>hoursLeftSLA(a)-hoursLeftSLA(b));
+  const ready = orders.filter(o=>o.status==='Ready for Collection').length;
+  const collectedToday = orders.filter(o=>o.status==='Delivered').length;
+  const lowStock = scopedInventory(true).filter(i=>i.status==='Low Stock').length;
+  const activeProducts = DATA.products.filter(p=>p.status==='Approved').length;
+
+  const kpis = [
+    {label:'Pending Orders', value:pendingOrders.length, ic:'&#8987;', color:'var(--warning)', bg:'var(--warning-bg)', view:'orders'},
+    {label:'Ready for Collection', value:ready, ic:'&#128230;', color:'var(--info)', bg:'var(--info-bg)', view:'orders'},
+    {label:'Collected Today', value:collectedToday, ic:'&#9989;', color:'var(--success)', bg:'var(--success-bg)', view:'orders'},
+    {label:'Inventory Alerts', value:lowStock, ic:'&#9888;', color:'var(--danger)', bg:'var(--danger-bg)', view:'inventory'}
+  ];
+  if(!isOutletMgr){
+    kpis.push({label:'Active Products', value:activeProducts, ic:'&#128717;', color:'var(--teal-dark)', bg:'var(--teal-light)', view:'catalog'});
+    kpis.push({label:'Active Outlets', value:OUTLETS.length, ic:'&#127970;', color:'var(--purple)', bg:'var(--purple-bg)', view:'inventory'});
+  }
+  const recent = orders.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);
+  const expiring = orders.filter(o=>o.status==='Ready for Collection').slice(0,5);
+  const lowStockRows = scopedInventory(true).filter(i=>i.status==='Low Stock').slice(0,5);
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Collection Dashboard</div><div class="page-sub">${isOutletMgr? STATE.myOutlet+' — in-store pickup performance' : 'In-store pickup performance across all outlets'}</div></div>
+    <div class="page-actions"><button class="btn btn-secondary" onclick="toast('Report scheduled for export','success')">&#128190; Export Summary</button></div>
+  </div>
+  ${pendingOrders.length ? `
+  <div class="card" style="border:1.5px solid #F3D9A8; background:linear-gradient(180deg,#FFFBF3,#fff); margin-bottom:20px;">
+    <div class="card-head">
+      <span class="card-title">&#9203; Pending Orders — Action Required (${pendingOrders.length})</span>
+      <span class="cell-sub">SLA: acknowledge within 72 hours of order creation</span>
+    </div>
+    <table><thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Outlet</th><th>Time in Queue</th><th>Action</th></tr></thead><tbody>
+      ${pendingOrders.slice(0,6).map(o=>`
+        <tr>
+          <td class="mono" onclick="go('order-detail',{id:'${o.id}'})">${o.id}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.customer}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.product}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.outlet}</td>
+          <td>${slaChipHtml(o)}</td>
+          <td><div style="display:flex;gap:6px;"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();advanceOrder('${o.id}','Accept')">Accept</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();advanceOrder('${o.id}','Reject')">Reject</button></div></td>
+        </tr>`).join('')}
+    </tbody></table>
+    ${pendingOrders.length>6? '<div class="card-link" style="margin-top:10px;" onclick="go(\'orders\')">View all '+pendingOrders.length+' pending orders &rarr;</div>' : ''}
+  </div>` : ''}
+  <div class="kpi-grid">
+    ${kpis.map(k=>`
+      <div class="kpi-card" onclick="go('${k.view}')">
+        <div class="kpi-top"><div class="kpi-icon" style="background:${k.bg};color:${k.color}">${k.ic}</div></div>
+        <div class="kpi-value">${k.value}</div>
+        <div class="kpi-label">${k.label}</div>
+      </div>`).join('')}
+  </div>
+  <div class="widgets-grid">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Recent Orders</span><span class="card-link" onclick="go('orders')">View all &rarr;</span></div>
+      <table><thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Status</th></tr></thead><tbody>
+        ${recent.map(o=>`<tr onclick="go('order-detail',{id:'${o.id}'})"><td class="mono">${o.id}</td><td>${o.customer}</td><td>${o.product}</td><td>${badge(o.status)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Orders by Status</span></div>
+      <canvas id="chartOrdersStatus" height="200"></canvas>
+    </div>
+  </div>
+  <div class="widgets-grid">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Collection Trend (14 days)</span></div>
+      <canvas id="chartCollectionTrend" height="140"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Collection Expiry Today</span><span class="card-link" onclick="go('orders')">View all &rarr;</span></div>
+      ${expiring.length? expiring.map(o=>`
+        <div class="info-row" style="cursor:pointer" onclick="go('order-detail',{id:'${o.id}'})">
+          <span>${o.id} · ${o.customer}</span><span>${fmtDate(o.collectionExpiry)}</span>
+        </div>`).join('') : '<div class="empty-state" style="padding:20px"><div class="ic">&#128077;</div>Nothing expiring today</div>'}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="card-title">Low Stock Products</span><span class="card-link" onclick="go('inventory')">Manage stock &rarr;</span></div>
+    <table><thead><tr><th>SKU</th><th>Product</th><th>Outlet</th><th>Available</th><th>Status</th></tr></thead><tbody>
+      ${lowStockRows.map(i=>`<tr onclick="go('inventory')"><td class="mono">${i.sku}</td><td>${i.product}</td><td>${i.location}</td><td>${i.available}</td><td>${badge(i.status)}</td></tr>`).join('')}
+    </tbody></table>
+  </div>`;
+}
+
+function renderSupplierDashboard(){
+  const orders = DATA.supplierOrders;
+  const pendingOrders = orders.filter(o=>o.status==='Pending').sort((a,b)=>hoursLeftSLA(a)-hoursLeftSLA(b));
+  const processing = orders.filter(o=>o.status==='Processing').length;
+  const ready = orders.filter(o=>o.status==='Ready for Collection').length;
+  const collected = orders.filter(o=>['Shipped','In Transit'].includes(o.status)).length;
+  const awaiting = orders.filter(o=>o.status==='Out for Delivery').length;
+  const completed = orders.filter(o=>o.status==='Delivered').length;
+  const lowInv = DATA.supplierInventory.filter(i=>i.status==='Low Stock').length;
+
+  const kpis = [
+    {label:'Pending Orders', value:pendingOrders.length, ic:'&#8987;', color:'var(--warning)', bg:'var(--warning-bg)', view:'orders'},
+    {label:'Processing', value:processing, ic:'&#9881;', color:'var(--purple)', bg:'var(--purple-bg)', view:'orders'},
+    {label:'Ready for Collection', value:ready, ic:'&#128230;', color:'var(--info)', bg:'var(--info-bg)', view:'orders'},
+    {label:'Collected by Logistics', value:collected, ic:'&#128666;', color:'var(--info)', bg:'var(--info-bg)', view:'shipment'},
+    {label:'Awaiting Delivery', value:awaiting, ic:'&#128230;', color:'var(--warning)', bg:'var(--warning-bg)', view:'shipment'},
+    {label:'Completed Today', value:completed, ic:'&#9989;', color:'var(--success)', bg:'var(--success-bg)', view:'orders'},
+    {label:'Low Inventory', value:lowInv, ic:'&#9888;', color:'var(--danger)', bg:'var(--danger-bg)', view:'inventory'}
+  ];
+  const recent = orders.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Fulfilment Dashboard</div><div class="page-sub">Doorstep, locker &amp; pickup point fulfilment overview</div></div>
+    <div class="page-actions"><button class="btn btn-secondary" onclick="toast('Report scheduled for export','success')">&#128190; Export Summary</button></div>
+  </div>
+  ${pendingOrders.length ? `
+  <div class="card" style="border:1.5px solid #F3D9A8; background:linear-gradient(180deg,#FFFBF3,#fff); margin-bottom:20px;">
+    <div class="card-head">
+      <span class="card-title">&#9203; Pending Orders — Action Required (${pendingOrders.length})</span>
+      <span class="cell-sub">SLA: acknowledge within 72 hours of order creation</span>
+    </div>
+    <table><thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Fulfilment</th><th>Time in Queue</th><th>Action</th></tr></thead><tbody>
+      ${pendingOrders.slice(0,6).map(o=>`
+        <tr>
+          <td class="mono" onclick="go('order-detail',{id:'${o.id}'})">${o.id}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.customer}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.product}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})">${o.fulfilment}</td>
+          <td>${slaChipHtml(o)}</td>
+          <td><div style="display:flex;gap:6px;"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();advanceOrder('${o.id}','Accept')">Accept</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();advanceOrder('${o.id}','Reject')">Reject</button></div></td>
+        </tr>`).join('')}
+    </tbody></table>
+    ${pendingOrders.length>6? '<div class="card-link" style="margin-top:10px;" onclick="go(\'orders\')">View all '+pendingOrders.length+' pending orders &rarr;</div>' : ''}
+  </div>` : ''}
+  <div class="kpi-grid">
+    ${kpis.map(k=>`
+      <div class="kpi-card" onclick="go('${k.view}')">
+        <div class="kpi-top"><div class="kpi-icon" style="background:${k.bg};color:${k.color}">${k.ic}</div></div>
+        <div class="kpi-value">${k.value}</div>
+        <div class="kpi-label">${k.label}</div>
+      </div>`).join('')}
+  </div>
+  <div class="widgets-grid">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Recent Orders</span><span class="card-link" onclick="go('orders')">View all &rarr;</span></div>
+      <table><thead><tr><th>Order</th><th>Customer</th><th>Fulfilment</th><th>Status</th></tr></thead><tbody>
+        ${recent.map(o=>`<tr onclick="go('order-detail',{id:'${o.id}'})"><td class="mono">${o.id}</td><td>${o.customer}</td><td>${o.fulfilment}</td><td>${badge(o.status)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Shipment Type Breakdown</span></div>
+      <canvas id="chartShipmentType" height="200"></canvas>
+    </div>
+  </div>
+  <div class="widgets-grid">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Orders by Status</span></div>
+      <canvas id="chartOrdersStatusSupplier" height="160"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Inventory Alerts</span><span class="card-link" onclick="go('inventory')">Manage &rarr;</span></div>
+      ${DATA.supplierInventory.filter(i=>i.status==='Low Stock').slice(0,5).map(i=>`
+        <div class="info-row" style="cursor:pointer" onclick="go('inventory')"><span>${i.sku} · ${i.product}</span><span>${badge(i.status)}</span></div>`).join('') || '<div class="empty-state" style="padding:20px">All stock healthy</div>'}
+    </div>
+  </div>`;
+}
+
+function attachChartsForCurrentView(){
+  if(typeof Chart==='undefined') return;
+  const teal='#1BA7A8', purple='#6E56CF', info='#2D6CDF', warn='#B7791F', success='#1F9254', danger='#D0342C', neutral='#C9D0D8';
+  if(STATE.view==='dashboard' && STATE.portal==='merchant'){
+    const ctx = document.getElementById('chartOrdersStatus');
+    if(ctx){
+      const counts = {};
+      MERCHANT_STATUSES.forEach(s=>counts[s]=0);
+      scopedOrders(true).forEach(o=>counts[o.status]=(counts[o.status]||0)+1);
+      new Chart(ctx, {type:'doughnut', data:{labels:Object.keys(counts), datasets:[{data:Object.values(counts), backgroundColor:[warn,info,danger,purple,purple,info,'#F0B429',success], borderWidth:0}]}, options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:10.5}}}}}});
+    }
+    const ctx2 = document.getElementById('chartCollectionTrend');
+    if(ctx2){
+      const labels=[]; const vals=[];
+      for(let i=13;i>=0;i--){ labels.push(fmtDate(daysAgo(i)).slice(0,6)); vals.push(rnd(1,9)); }
+      new Chart(ctx2, {type:'line', data:{labels, datasets:[{data:vals, borderColor:teal, backgroundColor:'rgba(27,167,168,.12)', fill:true, tension:.35, pointRadius:0}]}, options:{plugins:{legend:{display:false}}, scales:{x:{ticks:{font:{size:9}}},y:{beginAtZero:true}}}});
+    }
+  }
+  if(STATE.view==='dashboard' && STATE.portal==='supplier'){
+    const ctx = document.getElementById('chartShipmentType');
+    if(ctx){
+      const counts={'Doorstep Delivery':0,'Locker Delivery':0,'Pickup Point':0};
+      DATA.supplierOrders.forEach(o=>counts[o.fulfilment]=(counts[o.fulfilment]||0)+1);
+      new Chart(ctx,{type:'bar', data:{labels:Object.keys(counts), datasets:[{data:Object.values(counts), backgroundColor:[teal,purple,info], borderRadius:6}]}, options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
+    }
+    const ctx2 = document.getElementById('chartOrdersStatusSupplier');
+    if(ctx2){
+      const counts={}; 
+      DATA.supplierOrders.forEach(o=>counts[o.status]=(counts[o.status]||0)+1);
+      new Chart(ctx2,{type:'doughnut', data:{labels:Object.keys(counts), datasets:[{data:Object.values(counts), backgroundColor:[warn,info,danger,purple,purple,'#F0B429',info,info,success], borderWidth:0}]}, options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:10}}}}}});
+    }
+  }
+}
+
+/* ============================= ORDERS ============================= */
+function renderOrders(){
+  const isM = STATE.portal==='merchant';
+  const all = scopedOrders(isM);
+  const f = STATE.orderFilters;
+  let list = all.filter(o=>{
+    if(f.status!=='all' && o.status!==f.status) return false;
+    if(isM && f.outlet!=='all' && o.outlet!==f.outlet) return false;
+    if(!isM && f.fulfil!=='all' && o.fulfilment!==f.fulfil) return false;
+    if(!isM && f.warehouse!=='all' && o.warehouse!==f.warehouse) return false;
+    if(f.q && !(o.customer.toLowerCase().includes(f.q.toLowerCase()) || o.id.toLowerCase().includes(f.q.toLowerCase()))) return false;
+    return true;
+  });
+  const perPage=10;
+  const pageKey = isM?'merchantOrderPage':'supplierOrderPage';
+  const totalPages = Math.max(1, Math.ceil(list.length/perPage));
+  if(STATE[pageKey]>totalPages) STATE[pageKey]=totalPages;
+  const page = STATE[pageKey];
+  const pageRows = list.slice((page-1)*perPage, page*perPage);
+  const statuses = isM? MERCHANT_STATUSES : Array.from(new Set(DATA.supplierOrders.map(o=>o.status)));
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Orders</div><div class="page-sub">${list.length} order${list.length!==1?'s':''} found</div></div>
+    <div class="page-actions"><button class="btn btn-secondary" onclick="toast('Exporting CSV...','info')">&#128190; Export CSV</button></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-toolbar">
+      <div class="filters-row">
+        <input class="text-input" placeholder="Search order or customer" value="${f.q}" oninput="STATE.orderFilters.q=this.value; STATE['${pageKey}']=1; renderInto()" style="width:220px">
+        <select class="select-input" onchange="STATE.orderFilters.status=this.value; STATE['${pageKey}']=1; renderInto()">
+          <option value="all">All Statuses</option>
+          ${statuses.map(s=>`<option value="${s}" ${f.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        ${isM?`<select class="select-input" onchange="STATE.orderFilters.outlet=this.value; renderInto()">
+          <option value="all">All Outlets</option>
+          ${OUTLETS.map(o=>`<option value="${o}" ${f.outlet===o?'selected':''}>${o}</option>`).join('')}
+        </select>`:`
+        <select class="select-input" onchange="STATE.orderFilters.fulfil=this.value; renderInto()">
+          <option value="all">All Fulfilment Types</option>
+          ${['Doorstep Delivery','Locker Delivery','Pickup Point'].map(o=>`<option value="${o}" ${f.fulfil===o?'selected':''}>${o}</option>`).join('')}
+        </select>
+        <select class="select-input" onchange="STATE.orderFilters.warehouse=this.value; renderInto()">
+          <option value="all">All Warehouses</option>
+          ${WAREHOUSES.map(o=>`<option value="${o}" ${f.warehouse===o?'selected':''}>${o}</option>`).join('')}
+        </select>`}
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Order</th><th>Customer</th><th>Product</th>
+        ${isM? '<th>Outlet</th><th>Collection Expiry</th>' : '<th>Fulfilment</th><th>Warehouse</th><th>Tracking #</th>'}
+        <th>Status</th><th>SLA</th><th>Action</th>
+      </tr></thead>
+      <tbody>
+      ${pageRows.length? pageRows.map(o=>`
+        <tr onclick="go('order-detail',{id:'${o.id}'})">
+          <td class="mono">${o.id}</td>
+          <td>${o.customer}<div class="cell-sub">${fmtDate(o.createdAt)}</div></td>
+          <td>${o.product}</td>
+          ${isM? `<td>${o.outlet}</td><td>${fmtDate(o.collectionExpiry)}</td>` : `<td>${o.fulfilment}</td><td>${o.warehouse}</td><td class="mono">${o.trackingNumber||'—'}</td>`}
+          <td>${badge(o.status)}</td>
+          <td>${o.status==='Pending'? slaChipHtml(o) : '<span class="cell-sub">—</span>'}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();go('order-detail',{id:'${o.id}'})">View</button></td>
+        </tr>`).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="ic">&#128203;</div>No orders match these filters</div></td></tr>`}
+      </tbody>
+    </table>
+    <div class="table-pagination">
+      <span>Showing ${pageRows.length? ((page-1)*perPage+1):0}-${(page-1)*perPage+pageRows.length} of ${list.length}</span>
+      <div class="page-btns">
+        <div class="page-btn" onclick="STATE['${pageKey}']=Math.max(1,${page}-1); renderInto()">&lsaquo;</div>
+        ${Array.from({length:totalPages}).map((_,i)=>`<div class="page-btn ${page===i+1?'active':''}" onclick="STATE['${pageKey}']=${i+1}; renderInto()">${i+1}</div>`).join('')}
+        <div class="page-btn" onclick="STATE['${pageKey}']=Math.min(${totalPages},${page}+1); renderInto()">&rsaquo;</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderInto(){
+  document.getElementById('mainContent').innerHTML = renderView();
+  attachChartsForCurrentView();
+}
+
+/* ============================= ORDER DETAIL ============================= */
+function renderOrderDetail(id){
+  const o = getOrderById(id);
+  if(!o) return '<div class="empty-state">Order not found</div>';
+  const isM = DATA.merchantOrders.includes(o);
+  const descMap = {
+    'Pending':'SubOrder created, awaiting vendor acceptance.',
+    'Accepted':'Vendor confirmed they can fulfil this order.',
+    'Rejected':'Vendor rejected the order.',
+    'Processing':'Vendor / merchant is preparing the items.',
+    'Packed':'Items packed and ready for handoff to carrier.',
+    'Shipped':'Delivery begins — carrier has the items, tracking available.',
+    'In Transit':'Order is moving through the logistics network.',
+    'Out for Delivery':'Order is on the final leg, en route to the recipient.',
+    'Ready for Collection':'Item is available for customer collection.',
+    'Delivered':'Confirmed delivered / collected by customer.'
+  };
+  const nextActions = getNextActions(o, isM);
+  const actions = nextActions;
+
+  return `
+  <div class="page-head">
+    <div>
+      <div class="page-title">${o.id}</div>
+      <div class="page-sub">Placed ${fmtDateTime(o.createdAt)} · ${o.customer}</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost" onclick="go('orders')">&larr; Back to Orders</button>
+      ${actions.map(a=>`<button class="btn btn-primary" onclick="advanceOrder('${o.id}','${a}')">${a}</button>`).join('')}
+    </div>
+  </div>
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><span class="card-title">Order Summary</span>${badge(o.status)}</div>
+        <div class="info-row"><span>Product</span><span>${o.product}</span></div>
+        <div class="info-row"><span>Category</span><span>${o.category}</span></div>
+        <div class="info-row"><span>Quantity</span><span>${o.qty}</span></div>
+        <div class="info-row"><span>Amount</span><span>${fmtMoney(o.amount)}</span></div>
+        ${isM? `<div class="info-row"><span>Outlet</span><span>${o.outlet}</span></div>
+        <div class="info-row"><span>Collection Expiry</span><span>${fmtDate(o.collectionExpiry)}</span></div>
+        <div class="info-row"><span>Flow Type</span><span>${o.flowType==='B'?'Flow B — Replenishment from supplier':'Flow A — Stock at outlet'}</span></div>`
+        : `<div class="info-row"><span>Fulfilment Method</span><span>${o.fulfilment}</span></div>
+        <div class="info-row"><span>Warehouse</span><span>${o.warehouse}</span></div>
+        <div class="info-row"><span>Logistics</span><span>${o.logistics==='wogi'?'WOGI Logistics':'Supplier Own Logistics ('+o.courier+')'}</span></div>
+        ${o.trackingNumber? `<div class="info-row"><span>Tracking Number</span><span class="mono">${o.trackingNumber}</span></div>` : ''}`}
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Status Timeline</span></div>
+        <div class="timeline">
+          ${o.flow.map((s,i)=>`
+            <div class="tl-item ${i===o.flow.length-1?'':''}">
+              <div class="tl-dot"></div>
+              <div class="tl-title">${s}</div>
+              <div class="tl-desc">${descMap[s]||''}</div>
+              <div class="tl-time">${fmtDateTime(daysAgo((o.flow.length-1-i)))}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><span class="card-title">Customer</span></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div class="avatar">${o.customer.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>
+          <div><div style="font-weight:700;">${o.customer}</div><div class="cell-sub">Verified WOGI member</div></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center" onclick="toast('Opening customer profile...','info')">View Customer Profile</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Quick Actions</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-ghost" onclick="toast('Invoice downloaded','success')">&#128196; Download Invoice</button>
+          <button class="btn btn-ghost" onclick="toast('Message sent to customer','success')">&#9993; Message Customer</button>
+          <button class="btn btn-danger" onclick="confirmCancelOrder('${o.id}')">&#10060; Cancel Order</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function getNextActions(o, isM){
+  const map = {
+    'Pending':['Accept','Reject'],
+    'Accepted':['Mark as Processing'],
+    'Processing': isM? (o.flowType==='B'?['Mark as Packed']:['Mark as Ready for Collection']) : ['Mark as Packed'],
+    'Packed': isM? ['Mark as Shipped'] : (o.logistics==='wogi'? ['Mark as Ready for Collection'] : ['Mark as Out for Delivery']),
+    'Shipped': isM? ['Mark as Ready for Collection'] : [],
+    'Ready for Collection': isM? ['Mark as Delivered'] : [],
+    'Out for Delivery': !isM? ['Mark as Delivered'] : []
+  };
+  return map[o.status] || [];
+}
+function advanceOrder(id, actionLabel){
+  const o = getOrderById(id);
+  if(!o) return;
+  const nextMap = {
+    'Accept':'Accepted','Reject':'Rejected','Mark as Processing':'Processing','Mark as Packed':'Packed',
+    'Mark as Shipped':'Shipped','Mark as Ready for Collection':'Ready for Collection','Mark as Delivered':'Delivered',
+    'Mark as Out for Delivery':'Out for Delivery'
+  };
+  const next = nextMap[actionLabel];
+  if(!next) return;
+  o.status = next;
+  if(!o.flow.includes(next)) o.flow.push(next);
+  toast('Order '+id+' updated to "'+next+'"','success');
+  renderInto();
+}
+function confirmCancelOrder(id){
+  openModal(`
+    <div class="modal-head"><span class="modal-title">Cancel Order</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">Are you sure you want to cancel order <b>${id}</b>? This action cannot be undone and will trigger an automatic refund.</div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Keep Order</button><button class="btn btn-danger" onclick="doCancelOrder('${id}')">Yes, Cancel Order</button></div>
+  `);
+}
+function doCancelOrder(id){
+  const o = getOrderById(id);
+  if(o){ o.status='Rejected'; if(!o.flow.includes('Rejected')) o.flow.push('Rejected'); }
+  closeModal(); toast('Order '+id+' has been cancelled','error'); renderInto();
+}
+
+/* ============================= PRODUCT CATALOG ============================= */
+function renderCatalog(){
+  const f = STATE.productFilters;
+  let list = DATA.products.filter(p=>{
+    if(f.status!=='all' && p.status!==f.status) return false;
+    if(f.category!=='all' && p.category!==f.category) return false;
+    if(f.q && !p.name.toLowerCase().includes(f.q.toLowerCase())) return false;
+    return true;
+  });
+  const perPage= STATE.catalogView==='gallery' ? 12 : 10;
+  const totalPages = Math.max(1, Math.ceil(list.length/perPage));
+  if(STATE.productPage>totalPages) STATE.productPage=totalPages;
+  const page = STATE.productPage;
+  const rows = list.slice((page-1)*perPage, page*perPage);
+  const view = STATE.catalogView;
+
+  const toolbar = `
+    <div class="table-toolbar">
+      <div class="filters-row">
+        <input class="text-input" placeholder="Search product name" value="${f.q}" oninput="STATE.productFilters.q=this.value; STATE.productPage=1; renderInto()" style="width:220px">
+        <select class="select-input" onchange="STATE.productFilters.category=this.value; renderInto()">
+          <option value="all">All Categories</option>
+          ${CATEGORIES.map(c=>`<option ${f.category===c?'selected':''}>${c}</option>`).join('')}
+        </select>
+        <select class="select-input" onchange="STATE.productFilters.status=this.value; renderInto()">
+          <option value="all">All Statuses</option>
+          ${['Draft','Submitted','Under Review','Approved','Rejected'].map(s=>`<option ${f.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filters-row">
+        <div class="page-btns">
+          <div class="page-btn" style="width:auto;padding:0 10px;${view==='list'?'background:var(--teal);color:#fff;border-color:var(--teal);':''}" onclick="STATE.catalogView='list';STATE.productPage=1;renderInto()">&#9776; List</div>
+          <div class="page-btn" style="width:auto;padding:0 10px;${view==='gallery'?'background:var(--teal);color:#fff;border-color:var(--teal);':''}" onclick="STATE.catalogView='gallery';STATE.productPage=1;renderInto()">&#9638; Gallery</div>
+        </div>
+      </div>
+    </div>`;
+
+  const pagination = `
+    <div class="table-pagination">
+      <span>Showing ${rows.length?((page-1)*perPage+1):0}-${(page-1)*perPage+rows.length} of ${list.length}</span>
+      <div class="page-btns">
+        <div class="page-btn" onclick="STATE.productPage=Math.max(1,${page}-1); renderInto()">&lsaquo;</div>
+        ${Array.from({length:totalPages}).map((_,i)=>`<div class="page-btn ${page===i+1?'active':''}" onclick="STATE.productPage=${i+1}; renderInto()">${i+1}</div>`).join('')}
+        <div class="page-btn" onclick="STATE.productPage=Math.min(${totalPages},${page}+1); renderInto()">&rsaquo;</div>
+      </div>
+    </div>`;
+
+  const body = view==='gallery' ? `
+    <div style="padding:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px;">
+      ${rows.map(p=>`
+        <div class="card" style="padding:14px; cursor:pointer;" onclick="viewProduct('${p.sku}')">
+          <div class="product-img" style="width:100%;height:110px;border-radius:10px;font-size:32px;margin-bottom:10px;">&#128717;</div>
+          <div style="font-weight:700;font-size:13px;margin-bottom:2px;">${p.name}</div>
+          <div class="cell-sub" style="margin-bottom:8px;">${p.category} · <span class="mono">${p.sku}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;">
+            <span>Sell: <b>${fmtMoney(p.price)}</b></span><span class="cell-sub">Cost: ${fmtMoney(p.cost)}</span>
+          </div>
+          ${badge(p.status)}
+        </div>`).join('')}
+    </div>` : `
+    <table>
+      <thead><tr><th></th><th>SKU</th><th>Product Name</th><th>Category</th><th>Cost Price</th><th>Selling Price</th><th>Status</th><th>Outlet Avail.</th><th>Action</th></tr></thead>
+      <tbody>
+      ${rows.map(p=>`
+        <tr onclick="viewProduct('${p.sku}')">
+          <td><div class="product-img">&#128717;</div></td>
+          <td class="mono">${p.sku}</td>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td class="cell-sub">${fmtMoney(p.cost)}</td>
+          <td>${fmtMoney(p.price)}</td>
+          <td>${badge(p.status)}</td>
+          <td>${p.outlets} outlets</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();viewProduct('${p.sku}')">View</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Products</div><div class="page-sub">${list.length} approved &amp; pending SKUs</div></div>
+    <div class="page-actions">
+      <button class="btn btn-ghost" onclick="toast('Template downloaded','success')">&#128190; Download Template</button>
+      <button class="btn btn-primary" onclick="startWizard()">+ Submit New Product</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    ${toolbar}
+    ${body}
+    ${pagination}
+  </div>`;
+}
+function viewProduct(sku){
+  const p = DATA.products.find(x=>x.sku===sku);
+  if(!p) return;
+  const margin = p.price>0 ? Math.round(((p.price-p.cost)/p.price)*100) : 0;
+  openModal(`
+    <div class="modal-head"><span class="modal-title">${p.name}</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">
+      <div class="product-img" style="width:100%;height:140px;border-radius:12px;font-size:40px;margin-bottom:16px;">&#128717;</div>
+      <div class="info-row"><span>SKU</span><span class="mono">${p.sku}</span></div>
+      <div class="info-row"><span>Category</span><span>${p.category}</span></div>
+      <div class="info-row"><span>Cost Price</span><span>${fmtMoney(p.cost)}</span></div>
+      <div class="info-row"><span>Selling Price</span><span>${fmtMoney(p.price)}</span></div>
+      <div class="info-row"><span>Margin</span><span>${margin}%</span></div>
+      <div class="info-row"><span>Status</span><span>${badge(p.status)}</span></div>
+      <div class="info-row"><span>Outlet Availability</span><span>${p.outlets} outlets</span></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="toast('Product details updated','success');closeModal()">Save Changes</button></div>
+  `, {wide:false});
+}
+function startWizard(){ STATE.wizard = {step:1, data:{}}; go('catalog-wizard'); }
+function renderCatalogWizard(){
+  const w = STATE.wizard;
+  const steps = ['Basic Info','Images','SKU Info','Pricing','Terms','Preview','Submit'];
+  return `
+  <div class="page-head"><div><div class="page-title">New Catalog Submission</div><div class="page-sub">Submit a new product for WOGI approval</div></div>
+  <button class="btn btn-ghost" onclick="go('catalog')">&larr; Back to Catalog</button></div>
+  <div class="card">
+    <div class="steps-bar">
+      ${steps.map((s,i)=>`
+        <div class="step ${w.step===i+1?'active':(w.step>i+1?'done':'')}">
+          <div class="step-circle">${w.step>i+1?'&#10003;':i+1}</div><div class="step-label">${s}</div>
+        </div>${i<steps.length-1?'<div class="step-line '+(w.step>i+1?'done':'')+'"></div>':''}`).join('')}
+    </div>
+    ${wizardStepBody(w.step, w.data)}
+    <div class="modal-foot" style="border-top:1px solid var(--border); margin-top:20px; padding:16px 0 0;">
+      ${w.step>1? `<button class="btn btn-ghost" onclick="wizardBack()">&larr; Previous</button>`:'<div></div>'}
+      ${w.step<7? `<button class="btn btn-primary" onclick="wizardNext()">Next &rarr;</button>` : `<button class="btn btn-primary" onclick="wizardSubmit()">Submit for Review</button>`}
+    </div>
+  </div>`;
+}
+function wizardStepBody(step, data){
+  if(step===1) return `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Product Name <span class="req">*</span></label><input class="form-input" value="${data.name||''}" oninput="STATE.wizard.data.name=this.value" placeholder="e.g. Insulated Steel Tumbler 500ml"></div>
+      <div class="form-group"><label class="form-label">Category <span class="req">*</span></label><select class="form-select" onchange="STATE.wizard.data.category=this.value">${CATEGORIES.map(c=>`<option ${data.category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" rows="4" placeholder="Describe the product...">${data.desc||''}</textarea></div>`;
+  if(step===2) return `
+    <div class="form-group"><label class="form-label">Product Images <span class="req">*</span></label>
+      <div class="upload-box" onclick="toast('File picker opened (demo)','info')">&#128247; Click or drag images here to upload (JPG, PNG — max 5MB each)</div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;">${[1,2,3].map(()=>`<div class="product-img" style="width:64px;height:64px;font-size:22px;">&#128717;</div>`).join('')}</div>`;
+  if(step===3) return `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">SKU Code <span class="req">*</span></label><input class="form-input" value="${data.sku||'SKU-'+rnd(20000,29999)}" oninput="STATE.wizard.data.sku=this.value"></div>
+      <div class="form-group"><label class="form-label">Barcode / UPC</label><input class="form-input" placeholder="e.g. 8801234567890"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-input" type="number" placeholder="0.35"></div>
+      <div class="form-group"><label class="form-label">Dimensions (cm)</label><input class="form-input" placeholder="L x W x H"></div>
+    </div>`;
+  if(step===4) return `
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Cost Price (S$)</label><input class="form-input" type="number" placeholder="12.50"></div>
+      <div class="form-group"><label class="form-label">Selling Price (S$) <span class="req">*</span></label><input class="form-input" type="number" value="${data.price||''}" oninput="STATE.wizard.data.price=this.value" placeholder="24.90"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Redemption Points Value</label><input class="form-input" type="number" placeholder="2490"></div>`;
+  if(step===5) return `
+    <div class="checkbox-row"><input type="checkbox" checked disabled> I confirm this product complies with WOGI's merchandise quality standards.</div>
+    <div class="checkbox-row"><input type="checkbox" checked disabled> I agree to the WOGI Vendor Terms &amp; Conditions and Fulfilment SLA.</div>
+    <div class="checkbox-row"><input type="checkbox" checked disabled> I confirm product images and descriptions are accurate and non-infringing.</div>`;
+  if(step===6) return `
+    <div class="two-col">
+      <div class="card">
+        <div class="product-img" style="width:100%;height:160px;border-radius:12px;font-size:44px;margin-bottom:14px;">&#128717;</div>
+        <div class="info-row"><span>Name</span><span>${data.name||'(untitled product)'}</span></div>
+        <div class="info-row"><span>Category</span><span>${data.category||CATEGORIES[0]}</span></div>
+        <div class="info-row"><span>SKU</span><span class="mono">${data.sku||'—'}</span></div>
+        <div class="info-row"><span>Price</span><span>${data.price? fmtMoney(Number(data.price)) : '—'}</span></div>
+      </div>
+      <div class="card"><div class="card-title" style="margin-bottom:10px;">Review Checklist</div>
+        <div class="info-row"><span>Basic Info</span><span>&#9989; Complete</span></div>
+        <div class="info-row"><span>Images</span><span>&#9989; Complete</span></div>
+        <div class="info-row"><span>SKU Info</span><span>&#9989; Complete</span></div>
+        <div class="info-row"><span>Pricing</span><span>&#9989; Complete</span></div>
+        <div class="info-row"><span>Terms</span><span>&#9989; Accepted</span></div>
+      </div>
+    </div>`;
+  if(step===7) return `
+    <div class="empty-state">
+      <div class="ic">&#128228;</div>
+      <div style="font-weight:700;color:var(--text-dark);font-size:15px;margin-bottom:6px;">Ready to submit</div>
+      Your product will be sent to WOGI for review. You'll be notified once it's approved or if changes are needed.
+    </div>`;
+  return '';
+}
+function wizardNext(){ if(STATE.wizard.step<7) STATE.wizard.step++; renderInto(); }
+function wizardBack(){ if(STATE.wizard.step>1) STATE.wizard.step--; renderInto(); }
+function wizardSubmit(){
+  const d = STATE.wizard.data;
+  const price = Number(d.price)||19.9;
+  DATA.products.unshift({sku:d.sku||uid('SKU'), name:d.name||'New Product', category:d.category||CATEGORIES[0], price:price, cost:+(price*0.55).toFixed(2), status:'Submitted', outlets:0});
+  toast('Product submitted for review','success');
+  go('catalog');
+}
+
+/* ============================= INVENTORY ============================= */
+function renderInventory(){
+  const isM = STATE.portal==='merchant';
+  const list = scopedInventory(isM);
+  const perPage=10;
+  const totalPages=Math.max(1,Math.ceil(list.length/perPage));
+  if(STATE.inventoryPage>totalPages) STATE.inventoryPage=totalPages;
+  const page=STATE.inventoryPage;
+  const rows = list.slice((page-1)*perPage,page*perPage);
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Stock</div><div class="page-sub">${isM?(STATE.role==='outlet_manager'?'Manage stock quantity for '+STATE.myOutlet:'Manage stock quantity across outlets'):'Manage stock quantity across warehouses'}</div></div>
+    <div class="page-actions">
+      <button class="btn btn-ghost" onclick="toast('Template downloaded','success')">&#128190; Download Template</button>
+      <button class="btn btn-primary" onclick="openBulkUpload()">&#8593; Bulk Upload</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Product</th><th>${isM?'Outlet':'Warehouse'}</th><th>Available Qty</th><th>Reserved Qty</th><th>Last Updated</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      ${rows.map((i,idx)=>`
+        <tr>
+          <td class="mono">${i.sku}</td><td>${i.product}</td><td>${i.location}</td>
+          <td>${i.available}</td><td>${i.reserved}</td><td>${fmtDate(i.updated)}</td>
+          <td>${badge(i.status)}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="adjustInventory('${i.sku}','${isM?'m':'s'}')">Adjust</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="table-pagination">
+      <span>Showing ${rows.length?((page-1)*perPage+1):0}-${(page-1)*perPage+rows.length} of ${list.length}</span>
+      <div class="page-btns">
+        <div class="page-btn" onclick="STATE.inventoryPage=Math.max(1,${page}-1); renderInto()">&lsaquo;</div>
+        ${Array.from({length:totalPages}).map((_,i)=>`<div class="page-btn ${page===i+1?'active':''}" onclick="STATE.inventoryPage=${i+1}; renderInto()">${i+1}</div>`).join('')}
+        <div class="page-btn" onclick="STATE.inventoryPage=Math.min(${totalPages},${page}+1); renderInto()">&rsaquo;</div>
+      </div>
+    </div>
+  </div>`;
+}
+function adjustInventory(sku, which){
+  const list = which==='m'? DATA.merchantInventory : DATA.supplierInventory;
+  const item = list.find(i=>i.sku===sku);
+  if(!item) return;
+  openModal(`
+    <div class="modal-head"><span class="modal-title">Adjust Inventory — ${sku}</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Available Quantity</label><input class="form-input" type="number" id="adjQty" value="${item.available}"></div>
+      <div class="form-group"><label class="form-label">Reason for Adjustment</label><select class="form-select"><option>Stock count correction</option><option>Received new stock</option><option>Damaged / write-off</option><option>Transfer between locations</option></select></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveInventoryAdjust('${sku}','${which}')">Save</button></div>
+  `);
+}
+function saveInventoryAdjust(sku, which){
+  const list = which==='m'? DATA.merchantInventory : DATA.supplierInventory;
+  const item = list.find(i=>i.sku===sku);
+  const val = Number(document.getElementById('adjQty').value);
+  if(item && !isNaN(val)){ item.available = val; item.status = val<20?'Low Stock':'In Stock'; item.updated = new Date(); }
+  closeModal(); toast('Inventory updated for '+sku,'success'); renderInto();
+}
+function openBulkUpload(){
+  openModal(`
+    <div class="modal-head"><span class="modal-title">Bulk Upload Inventory</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">
+      <div class="upload-box" onclick="toast('File picker opened (demo)','info')">&#128193; Click or drag your CSV / Excel file here</div>
+      <div class="form-hint" style="margin-top:10px;">Download the template first to ensure your columns match the required format.</div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast('Inventory file processed — 15 rows updated','success')">Upload &amp; Process</button></div>
+  `);
+}
+
+/* ============================= TRANSACTION REPORT ============================= */
+function renderTxReport(){
+  const isM = STATE.portal==='merchant';
+  const all = isM? DATA.merchantOrders : DATA.supplierOrders;
+  const perPage=10;
+  const totalPages=Math.max(1,Math.ceil(all.length/perPage));
+  if(STATE.txPage>totalPages) STATE.txPage=totalPages;
+  const page=STATE.txPage;
+  const rows = all.slice((page-1)*perPage,page*perPage);
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Sales Report</div><div class="page-sub">Full transaction history with export</div></div>
+    <div class="page-actions"><button class="btn btn-primary" onclick="toast('CSV export started — check your downloads','success')">&#128190; Export CSV</button></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-toolbar">
+      <div class="filters-row">
+        <input class="text-input" type="date">
+        <select class="select-input"><option>All ${isM?'Outlets':'Warehouses'}</option>${(isM?OUTLETS:WAREHOUSES).map(o=>`<option>${o}</option>`).join('')}</select>
+        <select class="select-input"><option>All Statuses</option>${(isM?MERCHANT_STATUSES:SUPPLIER_STATUSES_WOGI).map(s=>`<option>${s}</option>`).join('')}</select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Order Number</th>${isM?'<th>Collection Date</th>':'<th>Fulfilment</th><th>Tracking #</th>'}<th>Customer</th><th>SKU</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+      ${rows.map(o=>`
+        <tr onclick="go('order-detail',{id:'${o.id}'})">
+          <td class="mono">${o.id}</td>
+          ${isM?`<td>${fmtDate(o.collectionExpiry)}</td>`:`<td>${o.fulfilment}</td><td class="mono">${o.trackingNumber||'—'}</td>`}
+          <td>${o.customer}</td><td class="mono">SKU-${10000+(o.id.charCodeAt(5)||0)%40}</td><td>${o.qty}</td><td>${fmtMoney(o.amount)}</td><td>${badge(o.status)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="table-pagination">
+      <span>Showing ${rows.length?((page-1)*perPage+1):0}-${(page-1)*perPage+rows.length} of ${all.length}</span>
+      <div class="page-btns">
+        <div class="page-btn" onclick="STATE.txPage=Math.max(1,${page}-1); renderInto()">&lsaquo;</div>
+        ${Array.from({length:totalPages}).map((_,i)=>`<div class="page-btn ${page===i+1?'active':''}" onclick="STATE.txPage=${i+1}; renderInto()">${i+1}</div>`).join('')}
+        <div class="page-btn" onclick="STATE.txPage=Math.min(${totalPages},${page}+1); renderInto()">&rsaquo;</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================= BILLING ============================= */
+function renderBilling(){
+  const isM = STATE.portal==='merchant';
+  const invoices = isM? DATA.merchantInvoices : DATA.supplierInvoices;
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Billing</div><div class="page-sub">${isM?'Invoices and settlement history':'Settlement summary and payment status'}</div></div>
+  </div>
+  ${!isM? `<div class="widgets-grid thirds" style="margin-bottom:18px;">
+    <div class="card"><div class="kpi-label">This Month Settlement</div><div class="kpi-value">${fmtMoney(invoices.reduce((a,b)=>a+b.amount,0)/2)}</div></div>
+    <div class="card"><div class="kpi-label">Pending Payout</div><div class="kpi-value">${fmtMoney(invoices[1].amount)}</div></div>
+    <div class="card"><div class="kpi-label">Overdue</div><div class="kpi-value" style="color:var(--danger)">${fmtMoney(invoices[0].amount)}</div></div>
+  </div>`:''}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invoice Number</th><th>Billing Period</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      ${invoices.map(i=>`
+        <tr onclick="viewInvoice('${i.number}','${isM?'m':'s'}')">
+          <td class="mono">${i.number}</td><td>${i.period}</td><td>${fmtMoney(i.amount)}</td><td>${badge(i.status)}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();toast('Downloading ${i.number}.pdf','success')">&#128190; PDF</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+function viewInvoice(num, which){
+  const list = which==='m'? DATA.merchantInvoices : DATA.supplierInvoices;
+  const inv = list.find(i=>i.number===num);
+  openModal(`
+    <div class="modal-head"><span class="modal-title">Invoice ${inv.number}</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">
+      <div class="info-row"><span>Billing Period</span><span>${inv.period}</span></div>
+      <div class="info-row"><span>Amount</span><span>${fmtMoney(inv.amount)}</span></div>
+      <div class="info-row"><span>Status</span><span>${badge(inv.status)}</span></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="toast('Downloading ${inv.number}.pdf','success');closeModal()">&#128190; Download PDF</button></div>
+  `);
+}
+
+/* ============================= USERS ============================= */
+function renderUsers(){
+  const isM = STATE.portal==='merchant';
+  const users = isM? DATA.merchantUsers : DATA.supplierUsers;
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Team</div><div class="page-sub">${users.length} users with portal access</div></div>
+    <div class="page-actions"><button class="btn btn-primary" onclick="openInviteUser()">+ Invite User</button></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th></th></tr></thead>
+      <tbody>
+      ${users.map((u,i)=>`
+        <tr onclick="toast('Opening profile for ${u.name}','info')">
+          <td style="display:flex;align-items:center;gap:10px;"><div class="avatar" style="width:28px;height:28px;font-size:11px;">${u.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>${u.name}</td>
+          <td>${u.email}</td><td>${badge(u.role)}</td><td>${badge(u.status)}</td><td>${fmtDate(u.lastLogin)}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();toast('Permissions updated','success')">Edit</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title" style="margin-bottom:12px;">Role Permissions</div>
+    ${isM? `
+      <div class="info-row"><span><b>Admin</b></span><span>Full access</span></div>
+      <div class="info-row"><span><b>Outlet Manager</b></span><span>Orders · Inventory · Reports</span></div>
+      <div class="info-row"><span><b>Outlet Staff</b></span><span>Redemption Tools only</span></div>`
+      : `<div class="info-row"><span><b>Admin</b></span><span>Full access</span></div>
+      <div class="info-row"><span><b>Finance</b></span><span>Billing &amp; Transaction Reports</span></div>`}
+  </div>`;
+}
+function openInviteUser(){
+  openModal(`
+    <div class="modal-head"><span class="modal-title">Invite User</span><span class="modal-close" onclick="closeModal()">&times;</span></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" placeholder="e.g. Jane Tan"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" placeholder="jane.tan@company.com"></div>
+      <div class="form-group"><label class="form-label">Role</label><select class="form-select">${(STATE.portal==='merchant'?['Admin','Outlet Manager','Outlet Staff']:['Admin','Finance']).map(r=>`<option>${r}</option>`).join('')}</select></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal();toast('Invitation sent','success')">Send Invite</button></div>
+  `);
+}
+
+/* ============================= REDEMPTION TOOLS (Merchant) ============================= */
+function renderRedemption(){
+  const collected = DATA.merchantOrders.filter(o=>o.status==='Ready for Collection').slice(0,6);
+  return `
+  <div class="page-head"><div><div class="page-title">Redemption</div><div class="page-sub">Validate redemption proofs issued by WOGI</div></div></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab ${STATE.redemption.mode!=='manual'?'active':''}" onclick="STATE.redemption.mode='qr';renderInto()">QR Scanner</div>
+        <div class="tab ${STATE.redemption.mode==='manual'?'active':''}" onclick="STATE.redemption.mode='manual';renderInto()">Manual Code Search</div>
+      </div>
+      ${STATE.redemption.mode==='manual' ? `
+        <div class="form-group"><label class="form-label">Redemption Code</label><input class="form-input" placeholder="Enter code e.g. RC-2049381" value="${STATE.redemption.code||''}" oninput="STATE.redemption.code=this.value"></div>
+        <button class="btn btn-primary" onclick="searchRedemption()">Search</button>
+      ` : `
+        <div class="qr-box"><div class="qr-scan-line"></div></div>
+        <div class="form-hint" style="text-align:center;margin-top:14px;">Point the customer's QR code at the camera to validate</div>
+        <div style="text-align:center;margin-top:10px;"><button class="btn btn-secondary" onclick="toast('QR scan captured — order matched','success')">Simulate Scan</button></div>
+      `}
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Ready for Collection</div>
+      ${collected.map(o=>`
+        <div class="info-row" style="align-items:center;">
+          <span>${o.id} · ${o.customer}</span>
+          <span style="display:flex;gap:6px;">
+            <button class="btn btn-primary btn-sm" onclick="markCollected('${o.id}')">Mark Collected</button>
+          </span>
+        </div>`).join('') || '<div class="empty-state" style="padding:20px">Nothing pending collection</div>'}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title" style="margin-bottom:10px;">Redemption History</div>
+    <table><thead><tr><th>Order</th><th>Customer</th><th>Validated By</th><th>Time</th><th>Status</th></tr></thead><tbody>
+      ${DATA.merchantOrders.filter(o=>o.status==='Delivered').slice(0,6).map(o=>`
+        <tr onclick="go('order-detail',{id:'${o.id}'})"><td class="mono">${o.id}</td><td>${o.customer}</td><td>Outlet Staff</td><td>${fmtDateTime(o.createdAt)}</td><td>${badge('Collected')}</td></tr>`).join('')}
+    </tbody></table>
+  </div>`;
+}
+function searchRedemption(){
+  if(!STATE.redemption.code){ toast('Enter a redemption code first','error'); return; }
+  toast('Redemption code "'+STATE.redemption.code+'" matched to an active order','success');
+}
+function markCollected(id){
+  const o = getOrderById(id);
+  if(o){ o.status='Delivered'; if(!o.flow.includes('Delivered')) o.flow.push('Delivered'); }
+  toast('Order '+id+' marked as collected','success');
+  renderInto();
+}
+
+/* ============================= SHIPMENT MANAGEMENT (Supplier) ============================= */
+function renderShipment(){
+  const wogiOrders = DATA.supplierOrders.filter(o=>o.logistics==='wogi' && ['Ready for Collection','Shipped','In Transit','Out for Delivery'].includes(o.status)).slice(0,6);
+  const ownOrders = DATA.supplierOrders.filter(o=>o.logistics==='own' && ['Packed','Out for Delivery'].includes(o.status)).slice(0,6);
+  const pendingTracking = DATA.supplierOrders.filter(o=>o.logistics==='own' && o.status==='Packed' && !o.trackingNumber);
+  return `
+  <div class="page-head"><div><div class="page-title">Shipments</div><div class="page-sub">Track parcels across WOGI Logistics and your own courier network</div></div></div>
+  <div class="widgets-grid">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Using WOGI Logistics</span></div>
+      ${wogiOrders.map(o=>`
+        <div class="info-row" style="cursor:pointer" onclick="go('order-detail',{id:'${o.id}'})">
+          <span>${o.id} · ${o.customer}<div class="cell-sub">Driver status: ${o.status==='Ready for Collection'?'Awaiting pickup':(o.status==='Shipped'?'Collected':o.status)}</div></span>
+          <span>${badge(o.status)}</span>
+        </div>`).join('') || '<div class="empty-state" style="padding:20px">No active WOGI-logistics shipments</div>'}
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Using Own Logistics</span></div>
+      ${ownOrders.map(o=>`
+        <div class="info-row" style="cursor:pointer" onclick="go('order-detail',{id:'${o.id}'})">
+          <span>${o.id} · ${o.courier}<div class="cell-sub mono">${o.trackingNumber||'Tracking pending'}</div></span>
+          <span>${badge(o.status)}</span>
+        </div>`).join('') || '<div class="empty-state" style="padding:20px">No active self-managed shipments</div>'}
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-head">
+      <span class="card-title">Bulk Tracking Update (Own Logistics)</span>
+      <span class="cell-sub">${pendingTracking.length} order${pendingTracking.length!==1?'s':''} waiting for tracking info</span>
+    </div>
+    <div class="form-hint" style="margin-bottom:14px;">Instead of updating tracking one order at a time, download the list of orders that need a tracking number, fill it in offline, then upload the completed file — every matching order will move to <b>Out for Delivery</b> automatically.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="downloadPendingTrackingCSV()">&#128190; Download Pending Orders (CSV)</button>
+      <button class="btn btn-primary" onclick="document.getElementById('trackingCsvInput').click()">&#8593; Upload Completed CSV</button>
+      <input type="file" id="trackingCsvInput" accept=".csv" style="display:none" onchange="handleTrackingUpload(this)">
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-head"><span class="card-title">Provide Tracking Details (Single Order)</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Order</label><select class="form-select" id="shipOrderSelect">${DATA.supplierOrders.filter(o=>o.logistics==='own').slice(0,10).map(o=>`<option value="${o.id}">${o.id} — ${o.customer}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Courier Company</label><select class="form-select" id="shipCourier">${COURIERS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Tracking Number</label><input class="form-input" id="shipTrack" placeholder="e.g. TRK48291023"></div>
+      <div class="form-group"><label class="form-label">Estimated Delivery Date</label><input class="form-input" type="date"></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveTracking()">Save Tracking Info</button>
+  </div>`;
+}
+function downloadPendingTrackingCSV(){
+  const rows = DATA.supplierOrders.filter(o=>o.logistics==='own' && o.status==='Packed' && !o.trackingNumber);
+  let csv = 'OrderID,Customer,Product,Courier,TrackingNumber,TrackingURL,EstimatedDeliveryDate\n';
+  rows.forEach(o=>{ csv += `${o.id},"${o.customer}","${o.product}",,,,\n`; });
+  if(rows.length===0){ toast('No orders are currently waiting for tracking info','info'); return; }
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='pending_tracking_upload.csv'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast(rows.length+' pending order(s) exported to CSV','success');
+}
+function handleTrackingUpload(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const text = String(e.target.result);
+    const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+    let updated=0;
+    for(let i=1;i<lines.length;i++){
+      const cols = lines[i].split(',');
+      const id = (cols[0]||'').trim();
+      const courier = (cols[3]||'').trim();
+      const tracking = (cols[4]||'').trim();
+      const o = getOrderById(id);
+      if(o && tracking){
+        o.trackingNumber = tracking;
+        if(courier) o.courier = courier;
+        o.trackingUrl = '#';
+        o.status = 'Out for Delivery';
+        if(!o.flow.includes('Out for Delivery')) o.flow.push('Out for Delivery');
+        updated++;
+      }
+    }
+    input.value = '';
+    toast(updated+' order(s) updated with tracking info and moved to Out for Delivery','success');
+    renderInto();
+  };
+  reader.readAsText(file);
+}
+function saveTracking(){
+  const id = document.getElementById('shipOrderSelect').value;
+  const o = getOrderById(id);
+  const track = document.getElementById('shipTrack').value || ('TRK'+rnd(10000000,99999999));
+  if(o){ o.trackingNumber = track; o.courier = document.getElementById('shipCourier').value; }
+  toast('Tracking details saved for '+id,'success');
+  renderInto();
+}
+
+/* ============================= STATUS MANAGEMENT ============================= */
+function renderStatusManagement(){
+  const isM = STATE.portal==='merchant';
+  const all = scopedOrders(isM).filter(o=>!['Delivered','Rejected'].includes(o.status));
+  const sorted = all.slice().sort((a,b)=>{
+    if(a.status==='Pending' && b.status!=='Pending') return -1;
+    if(b.status==='Pending' && a.status!=='Pending') return 1;
+    return a.createdAt-b.createdAt;
+  });
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Update Order Status</div><div class="page-sub">A focused worklist for staff to move orders forward — only the statuses relevant to ${isM?'in-store pickup':'fulfilment'} are shown here. For the full history of an order, open it from Orders.</div></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>${isM?'Outlet':'Fulfilment'}</th><th>Current Status</th><th>SLA</th><th>Update</th></tr></thead>
+      <tbody>
+      ${sorted.length? sorted.map(o=>{
+        const actions = getNextActions(o, isM);
+        return `<tr>
+          <td class="mono" onclick="go('order-detail',{id:'${o.id}'})" style="cursor:pointer">${o.id}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})" style="cursor:pointer">${o.customer}</td>
+          <td onclick="go('order-detail',{id:'${o.id}'})" style="cursor:pointer">${o.product}</td>
+          <td>${isM? o.outlet : o.fulfilment}</td>
+          <td>${badge(o.status)}</td>
+          <td>${o.status==='Pending'? slaChipHtml(o) : '<span class="cell-sub">—</span>'}</td>
+          <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actions.length? actions.map(a=>`<button class="btn ${a==='Reject'?'btn-danger':'btn-primary'} btn-sm" onclick="advanceOrder('${o.id}','${a}')">${a}</button>`).join('') : '<span class="cell-sub">No action needed</span>'}</div></td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="7"><div class="empty-state"><div class="ic">&#9989;</div>Nothing needs updating right now</div></td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* ============================= PERFORMANCE & ISSUES ============================= */
+function renderPerformance(){
+  const isM = STATE.portal==='merchant';
+  const orders = isM? DATA.merchantOrders : DATA.supplierOrders;
+  const exceptions = isM? DATA.merchantExceptions : DATA.supplierExceptions;
+  const compliance = isM? DATA.merchantSlaCompliance : DATA.supplierSlaCompliance;
+  const byType = {};
+  exceptions.forEach(e=>byType[e.type]=(byType[e.type]||0)+1);
+  const overdue = orders.filter(o=>o.status==='Pending' && hoursLeftSLA(o)<=0).length;
+  const kpis = [
+    {label:'Acceptance SLA Compliance', value:compliance+'%', color: compliance>=90?'var(--success)':'var(--warning)', bg: compliance>=90?'var(--success-bg)':'var(--warning-bg)', ic:'&#9203;'},
+    {label:'Orders Past 72h SLA', value:overdue, color:'var(--danger)', bg:'var(--danger-bg)', ic:'&#128680;'},
+    {label:'Out of Stock Cancellations', value:byType['Out of Stock']||0, color:'var(--danger)', bg:'var(--danger-bg)', ic:'&#128683;'},
+    {label:'Delayed Fulfilment', value:byType['Delayed Fulfilment']||0, color:'var(--warning)', bg:'var(--warning-bg)', ic:'&#128337;'},
+    {label:'Collection Failures', value:(byType['Collection Failed (No-Show)']||0)+(byType['Collection Failed (Expired)']||0), color:'var(--warning)', bg:'var(--warning-bg)', ic:'&#128683;'},
+    {label:'Lost in Transit', value:byType['Lost in Transit']||0, color:'var(--danger)', bg:'var(--danger-bg)', ic:'&#10071;'},
+    {label:'Vendor Rejections', value:byType['Vendor Rejected']||0, color:'var(--danger)', bg:'var(--danger-bg)', ic:'&#10060;'}
+  ];
+  const f = STATE.exceptionFilter;
+  const filtered = f==='all'? exceptions : exceptions.filter(e=>e.type===f);
+  const types = Array.from(new Set(exceptions.map(e=>e.type)));
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">Performance &amp; Issues</div><div class="page-sub">SLA compliance and fault / exception tracking across ${isM?'outlets':'fulfilment operations'}</div></div>
+    <div class="page-actions"><button class="btn btn-secondary" onclick="toast('Report exported','success')">&#128190; Export Report</button></div>
+  </div>
+  <div class="kpi-grid">
+    ${kpis.map(k=>`
+      <div class="kpi-card" style="cursor:default;">
+        <div class="kpi-top"><div class="kpi-icon" style="background:${k.bg};color:${k.color}">${k.ic}</div></div>
+        <div class="kpi-value">${k.value}</div>
+        <div class="kpi-label">${k.label}</div>
+      </div>`).join('')}
+  </div>
+  <div class="table-wrap">
+    <div class="table-toolbar">
+      <div class="card-title">Exception Log</div>
+      <div class="filters-row">
+        <select class="select-input" onchange="STATE.exceptionFilter=this.value; renderInto()">
+          <option value="all">All Issue Types</option>
+          ${types.map(t=>`<option value="${t}" ${f===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Order</th><th>Issue Type</th><th>Date</th><th>Detail</th></tr></thead>
+      <tbody>
+      ${filtered.length? filtered.slice(0,25).map(e=>`
+        <tr onclick="go('order-detail',{id:'${e.orderId}'})">
+          <td class="mono">${e.orderId}</td>
+          <td>${exceptionBadge(e.type)}</td>
+          <td>${fmtDate(e.date)}</td>
+          <td class="cell-sub">${EXCEPTION_DETAILS[e.type]||''}</td>
+        </tr>`).join('') : `<tr><td colspan="4"><div class="empty-state"><div class="ic">&#9989;</div>No exceptions logged</div></td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* ============================= SETTINGS ============================= */
+function renderSettings(){
+  return `
+  <div class="page-head"><div><div class="page-title">Settings</div><div class="page-sub">Manage your account and portal preferences</div></div></div>
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:14px;">Profile</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="${STATE.portal==='merchant'?'Outlet Admin':'Supplier Admin'}"></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="admin@wogi-partner.com"></div>
+        </div>
+        <button class="btn btn-primary" onclick="toast('Profile updated','success')">Save Changes</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">Notifications</div>
+        <div class="checkbox-row"><input type="checkbox" checked> Email me when a new order is placed</div>
+        <div class="checkbox-row"><input type="checkbox" checked> Email me when inventory runs low</div>
+        <div class="checkbox-row"><input type="checkbox"> Weekly performance summary</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;">Portal Info</div>
+      <div class="info-row"><span>Portal</span><span>${STATE.portal==='merchant'?'Merchant Portal':'Supplier Portal'}</span></div>
+      <div class="info-row"><span>Plan</span><span>${badge('Active')}</span></div>
+      <div class="info-row"><span>${STATE.portal==='merchant'?'Outlets':'Warehouses'}</span><span>${STATE.portal==='merchant'?OUTLETS.length:WAREHOUSES.length}</span></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------- Init ---------------------------- */
+STATE.redemption.mode='qr';
+render();
+</script>
+</body>
+</html>
